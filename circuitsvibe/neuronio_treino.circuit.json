@@ -1,0 +1,705 @@
+{
+  "assertions": [
+    {
+      "at": "neuronio_treino.bench.ts:108",
+      "check": {
+        "op": "serialMatches",
+        "pattern": "R0=0\\b"
+      },
+      "id": "a1",
+      "probe": "MCU",
+      "stage": "tran",
+      "tran": {
+        "dt": 0.00002,
+        "ic": "zero",
+        "maxStep": 0.00002,
+        "method": "trap",
+        "tstop": 2.8
+      }
+    },
+    {
+      "at": "neuronio_treino.bench.ts:109",
+      "check": {
+        "op": "serialMatches",
+        "pattern": "R1=[1-9]\\d*"
+      },
+      "id": "a2",
+      "probe": "MCU",
+      "stage": "tran",
+      "tran": {
+        "dt": 0.00002,
+        "ic": "zero",
+        "maxStep": 0.00002,
+        "method": "trap",
+        "tstop": 2.8
+      }
+    },
+    {
+      "at": "neuronio_treino.bench.ts:110",
+      "check": {
+        "op": "serialMatches",
+        "pattern": "R2=0\\b"
+      },
+      "id": "a3",
+      "probe": "MCU",
+      "stage": "tran",
+      "tran": {
+        "dt": 0.00002,
+        "ic": "zero",
+        "maxStep": 0.00002,
+        "method": "trap",
+        "tstop": 2.8
+      }
+    },
+    {
+      "at": "neuronio_treino.bench.ts:111",
+      "check": {
+        "from": 0.001,
+        "op": "stayBelow",
+        "value": 2
+      },
+      "id": "a4",
+      "probe": "membrana",
+      "stage": "tran",
+      "tran": {
+        "dt": 0.00002,
+        "ic": "zero",
+        "maxStep": 0.00002,
+        "method": "trap",
+        "tstop": 2.8
+      }
+    },
+    {
+      "at": "neuronio_treino.bench.ts:112",
+      "check": {
+        "op": "stayBelow",
+        "value": 5
+      },
+      "id": "a5",
+      "probe": "WP",
+      "stage": "tran",
+      "tran": {
+        "dt": 0.00002,
+        "ic": "zero",
+        "maxStep": 0.00002,
+        "method": "trap",
+        "tstop": 2.8
+      }
+    }
+  ],
+  "components": [
+    {
+      "at": "neuronio_treino.bench.ts:25",
+      "id": "CM",
+      "params": {
+        "c": 1e-7
+      },
+      "pins": {
+        "1": "soma",
+        "2": "membrana"
+      },
+      "type": "Capacitor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:85",
+      "id": "CPF",
+      "params": {
+        "c": 1e-7
+      },
+      "pins": {
+        "1": "n1",
+        "2": "n2"
+      },
+      "type": "Capacitor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:54",
+      "id": "CWB",
+      "params": {
+        "c": 0.000001
+      },
+      "pins": {
+        "1": "WB",
+        "2": "gnd"
+      },
+      "type": "Capacitor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:54",
+      "id": "CWC",
+      "params": {
+        "c": 0.000001
+      },
+      "pins": {
+        "1": "WC",
+        "2": "gnd"
+      },
+      "type": "Capacitor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:54",
+      "id": "CWP",
+      "params": {
+        "c": 0.000001
+      },
+      "pins": {
+        "1": "WP",
+        "2": "gnd"
+      },
+      "type": "Capacitor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:26",
+      "id": "DCL",
+      "params": {
+        "BV": 1000,
+        "Cjo": 1.48e-11,
+        "IBV": 0.000005,
+        "Is": 6.54e-11,
+        "M": 0.333,
+        "Rs": 0.0422,
+        "Tt": 0.00000288,
+        "Vt": 0.02585,
+        "n": 1.36,
+        "part": "1N4007"
+      },
+      "pins": {
+        "anode": "soma",
+        "cathode": "membrana"
+      },
+      "type": "Diode"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:86",
+      "id": "DRS",
+      "params": {
+        "BV": 1000,
+        "Cjo": 1.48e-11,
+        "IBV": 0.000005,
+        "Is": 6.54e-11,
+        "M": 0.333,
+        "Rs": 0.0422,
+        "Tt": 0.00000288,
+        "Vt": 0.02585,
+        "n": 1.36,
+        "part": "1N4007"
+      },
+      "pins": {
+        "anode": "spike",
+        "cathode": "n3"
+      },
+      "type": "Diode"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:52",
+      "id": "MB",
+      "params": {
+        "Cbd": 7e-12,
+        "Cgdo": 4e-12,
+        "Cgso": 1.6e-11,
+        "Kp": 0.143,
+        "Lambda": 0.012,
+        "Rd": 0.349,
+        "Vto": 1.78,
+        "bodyDiode": {
+          "Is": 4.4e-13,
+          "Rs": 0.125,
+          "n": 1.14
+        },
+        "part": "2N7000"
+      },
+      "pins": {
+        "d": "n4",
+        "g": "WB",
+        "s": "soma"
+      },
+      "type": "NMOS"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:52",
+      "id": "MC",
+      "params": {
+        "Cbd": 7e-12,
+        "Cgdo": 4e-12,
+        "Cgso": 1.6e-11,
+        "Kp": 0.143,
+        "Lambda": 0.012,
+        "Rd": 0.349,
+        "Vto": 1.78,
+        "bodyDiode": {
+          "Is": 4.4e-13,
+          "Rs": 0.125,
+          "n": 1.14
+        },
+        "part": "2N7000"
+      },
+      "pins": {
+        "d": "n5",
+        "g": "WC",
+        "s": "soma"
+      },
+      "type": "NMOS"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:42",
+      "id": "MCU",
+      "params": {
+        "firmware": "neuronio_treino.fw.ts",
+        "pwm": "average"
+      },
+      "pins": {
+        "5V": "n6",
+        "A0": "n7",
+        "A1": "n8",
+        "A2": "n9",
+        "A3": "n10",
+        "A4": "n11",
+        "A5": "n12",
+        "AREF": "n13",
+        "D0": "n14",
+        "D1": "n15",
+        "D10": "n16",
+        "D11": "n17",
+        "D12": "n18",
+        "D13": "n19",
+        "D2": "n20",
+        "D3": "n21",
+        "D4": "n22",
+        "D5": "n23",
+        "D6": "n24",
+        "D7": "n25",
+        "D8": "n26",
+        "D9": "n27",
+        "GND": "gnd"
+      },
+      "type": "ArduinoUno"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:52",
+      "id": "MP",
+      "params": {
+        "Cbd": 7e-12,
+        "Cgdo": 4e-12,
+        "Cgso": 1.6e-11,
+        "Kp": 0.143,
+        "Lambda": 0.012,
+        "Rd": 0.349,
+        "Vto": 1.78,
+        "bodyDiode": {
+          "Is": 4.4e-13,
+          "Rs": 0.125,
+          "n": 1.14
+        },
+        "part": "2N7000"
+      },
+      "pins": {
+        "d": "n28",
+        "g": "WP",
+        "s": "soma"
+      },
+      "type": "NMOS"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:12",
+      "id": "RB",
+      "params": {
+        "r": 1000
+      },
+      "pins": {
+        "1": "n29",
+        "2": "gnd"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:83",
+      "id": "RH1",
+      "params": {
+        "r": 1000
+      },
+      "pins": {
+        "1": "membrana",
+        "2": "n1"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:50",
+      "id": "RIB",
+      "params": {
+        "r": 10000
+      },
+      "pins": {
+        "1": "n23",
+        "2": "n4"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:50",
+      "id": "RIC",
+      "params": {
+        "r": 10000
+      },
+      "pins": {
+        "1": "n16",
+        "2": "n5"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:50",
+      "id": "RIP",
+      "params": {
+        "r": 10000
+      },
+      "pins": {
+        "1": "n27",
+        "2": "n28"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:35",
+      "id": "RLK",
+      "params": {
+        "r": 7000000
+      },
+      "pins": {
+        "1": "soma",
+        "2": "membrana"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:84",
+      "id": "RPF",
+      "params": {
+        "r": 2200
+      },
+      "pins": {
+        "1": "n2",
+        "2": "spike"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:51",
+      "id": "RRB",
+      "params": {
+        "r": 1000
+      },
+      "pins": {
+        "1": "n4",
+        "2": "vref"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:51",
+      "id": "RRC",
+      "params": {
+        "r": 1000
+      },
+      "pins": {
+        "1": "n5",
+        "2": "vref"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:51",
+      "id": "RRP",
+      "params": {
+        "r": 1000
+      },
+      "pins": {
+        "1": "n28",
+        "2": "vref"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:87",
+      "id": "RRS",
+      "params": {
+        "r": 2200
+      },
+      "pins": {
+        "1": "n3",
+        "2": "soma"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:102",
+      "id": "RSP",
+      "params": {
+        "r": 1000
+      },
+      "pins": {
+        "1": "spike",
+        "2": "n20"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:11",
+      "id": "RT",
+      "params": {
+        "r": 2200
+      },
+      "pins": {
+        "1": "n6",
+        "2": "n29"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:53",
+      "id": "RWB",
+      "params": {
+        "r": 1000000
+      },
+      "pins": {
+        "1": "n30",
+        "2": "WB"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:53",
+      "id": "RWC",
+      "params": {
+        "r": 1000000
+      },
+      "pins": {
+        "1": "n31",
+        "2": "WC"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:53",
+      "id": "RWP",
+      "params": {
+        "r": 1000000
+      },
+      "pins": {
+        "1": "n32",
+        "2": "WP"
+      },
+      "type": "Resistor"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:55",
+      "id": "SNB",
+      "params": {
+        "Kp": 0.002,
+        "Vto": 1,
+        "bulkPin": true
+      },
+      "pins": {
+        "b": "gnd",
+        "d": "n22",
+        "g": "n26",
+        "s": "n30"
+      },
+      "type": "NMOS"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:55",
+      "id": "SNC",
+      "params": {
+        "Kp": 0.002,
+        "Vto": 1,
+        "bulkPin": true
+      },
+      "pins": {
+        "b": "gnd",
+        "d": "n22",
+        "g": "n25",
+        "s": "n31"
+      },
+      "type": "NMOS"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:55",
+      "id": "SNP",
+      "params": {
+        "Kp": 0.002,
+        "Vto": 1,
+        "bulkPin": true
+      },
+      "pins": {
+        "b": "gnd",
+        "d": "n22",
+        "g": "n24",
+        "s": "n32"
+      },
+      "type": "NMOS"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:56",
+      "id": "SPB",
+      "params": {
+        "Kp": 0.002,
+        "Vto": -1,
+        "bulkPin": true
+      },
+      "pins": {
+        "b": "n6",
+        "d": "n22",
+        "g": "n19",
+        "s": "n30"
+      },
+      "type": "PMOS"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:56",
+      "id": "SPC",
+      "params": {
+        "Kp": 0.002,
+        "Vto": -1,
+        "bulkPin": true
+      },
+      "pins": {
+        "b": "n6",
+        "d": "n22",
+        "g": "n18",
+        "s": "n31"
+      },
+      "type": "PMOS"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:56",
+      "id": "SPP",
+      "params": {
+        "Kp": 0.002,
+        "Vto": -1,
+        "bulkPin": true
+      },
+      "pins": {
+        "b": "n6",
+        "d": "n22",
+        "g": "n17",
+        "s": "n32"
+      },
+      "type": "PMOS"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:24",
+      "id": "U1",
+      "params": {
+        "aol": 100000,
+        "fp2": 0,
+        "gbw": 700000,
+        "ib": -2e-8,
+        "ios": 2e-9,
+        "iq": 0.00035,
+        "iscSink": 0.02,
+        "iscSource": 0.03,
+        "part": "LM358",
+        "rout": 50,
+        "sr": 300000,
+        "swingHigh": -1.4125,
+        "swingLow": 0.004975,
+        "vos": 0.003
+      },
+      "pins": {
+        "inn": "soma",
+        "inp": "vref",
+        "out": "membrana",
+        "v+": "n6",
+        "v-": "gnd"
+      },
+      "type": "OpAmp"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:82",
+      "id": "U2",
+      "params": {
+        "aol": 100000,
+        "fp2": 0,
+        "gbw": 700000,
+        "ib": -2e-8,
+        "ios": 2e-9,
+        "iq": 0.00035,
+        "iscSink": 0.02,
+        "iscSource": 0.03,
+        "part": "LM358",
+        "rout": 50,
+        "sr": 300000,
+        "swingHigh": -1.4125,
+        "swingLow": 0.004975,
+        "vos": 0.003
+      },
+      "pins": {
+        "inn": "vref",
+        "inp": "n1",
+        "out": "spike",
+        "v+": "n6",
+        "v-": "gnd"
+      },
+      "type": "OpAmp"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:13",
+      "id": "U3",
+      "params": {
+        "aol": 100000,
+        "fp2": 0,
+        "gbw": 700000,
+        "ib": -2e-8,
+        "ios": 2e-9,
+        "iq": 0.00035,
+        "iscSink": 0.02,
+        "iscSource": 0.03,
+        "part": "LM358",
+        "rout": 50,
+        "sr": 300000,
+        "swingHigh": -1.4125,
+        "swingLow": 0.004975,
+        "vos": 0.003
+      },
+      "pins": {
+        "inn": "vref",
+        "inp": "n29",
+        "out": "vref",
+        "v+": "n6",
+        "v-": "gnd"
+      },
+      "type": "OpAmp"
+    },
+    {
+      "at": "neuronio_treino.bench.ts:7",
+      "id": "VCC",
+      "params": {
+        "v": 5
+      },
+      "pins": {
+        "+": "n6",
+        "-": "gnd"
+      },
+      "type": "VoltageSource"
+    }
+  ],
+  "name": "neuronio_treino",
+  "nets": [
+    "WB",
+    "WC",
+    "WP",
+    "membrana",
+    "soma",
+    "spike",
+    "vref"
+  ],
+  "schema": "circuitsvibe-circuit/1",
+  "sources": [
+    {
+      "language": "typescript",
+      "path": "neuronio_treino.fw.ts",
+      "text": "import { pinMode, digitalWrite, analogWrite, attachInterrupt, digitalPinToInterrupt, delay, Serial,\n  INPUT, OUTPUT, HIGH, LOW, RISING } from 'circuitsvibe/arduino';\n\n// Mesmo algoritmo do firmware do Leonardo (pulso de treino + sonda), no Uno.\n// O decodificador do CD4051 (A, B, INH) fica no firmware: cada canal tem um pino\n// de habilitacao (EN) e o seu inverso (/EN) para a porta de transmissao CMOS.\nconst EN = [6, 7, 8];     // canal 0 passaro, 1 cano, 2 bias\nconst ENN = [11, 12, 13];\nconst ERR = 4;\nconst NEUTRO = 80;        // 80/255 = 31,4 % -> entrada zero (VREF)\nconst BIAS = 92;          // 36 %\n\nlet spikes = 0;\nfunction onSpike() { spikes++; }\n\nfunction canal(n: number) {           // n = -1 desliga todos (INH)\n  for (let i = 0; i < 3; i++) {\n    digitalWrite(EN[i], i === n ? HIGH : LOW);\n    digitalWrite(ENN[i], i === n ? LOW : HIGH);\n  }\n}\n\nasync function pulso(n: number, carrega: boolean, ms: number) {\n  digitalWrite(ERR, carrega ? HIGH : LOW);\n  canal(n);\n  await delay(ms);\n  canal(-1);\n}\n\n// Sonda: tudo neutro, a sinapse do passaro na excitacao maxima, conta spikes em 250 ms\nasync function sonda(): Promise<number> {\n  analogWrite(9, 0);\n  analogWrite(10, NEUTRO);\n  analogWrite(5, NEUTRO);\n  await delay(30);\n  const a = spikes;\n  await delay(250);\n  const n = (spikes - a) * 4;\n  analogWrite(9, NEUTRO);\n  analogWrite(5, BIAS);\n  return n;\n}\n\nexport async function setup() {\n  Serial.begin(115200);\n  for (let i = 0; i < 3; i++) { pinMode(EN[i], OUTPUT); pinMode(ENN[i], OUTPUT); }\n  pinMode(ERR, OUTPUT);\n  canal(-1);\n  pinMode(2, INPUT);\n  attachInterrupt(digitalPinToInterrupt(2), onSpike, RISING);\n  analogWrite(9, NEUTRO);\n  analogWrite(10, NEUTRO);\n  analogWrite(5, BIAS);\n}\n\nexport async function loop() {\n  await delay(10);\n  Serial.println('R0=' + (await sonda()));          // pesos zerados\n  for (let k = 0; k < 40; k++) await pulso(0, true, 33);   // 40 mortes \"embaixo\"\n  Serial.println('R1=' + (await sonda()));          // depois de carregar\n  for (let k = 0; k < 40; k++) await pulso(0, false, 8);   // 40 mortes \"em cima\"\n  Serial.println('R2=' + (await sonda()));          // depois de descarregar\n  await delay(100000);\n}\n"
+    }
+  ]
+}

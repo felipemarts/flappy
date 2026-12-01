@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neurônio analógico jogando Flappy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0F1B2D; --panel:#16263D; --line:#24395A; --ink:#E8EEF6; --muted:#8DA2BE;
+  --spark:#FFB547; --sky1:#1D3B63; --sky2:#3F6E9E; --pipe:#5FA8A0; --pipe2:#3E7F78;
+  --ground:#2A3B52; --bad:#FF6B6B; --good:#7DDB9F;
+  --font:"Rubik",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--font)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+.bar h1{font-size:17px;font-weight:700;margin:0 12px 0 0}
+button{font:500 14px var(--font);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--spark);color:#1B1300;border-color:var(--spark)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--spark);outline-offset:2px}
+label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
+input[type=number]{width:62px;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+#status{font-size:14px;color:var(--muted)}
+#status.on{color:var(--good)}
+.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:18px;padding:18px;max-width:1500px;margin:0 auto}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}}
+.game{align-self:start;position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;height:auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+.neuron{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+.cell{width:38px;height:38px;border-radius:50%;background:#2B3E5C;box-shadow:0 0 0 2px #2B3E5C inset;transition:background .25s,box-shadow .25s}
+.cell.fire{background:var(--spark);box-shadow:0 0 22px 6px rgba(255,181,71,.55);transition:none}
+.inputs{flex:1;display:grid;gap:6px;font-size:13px;color:var(--muted)}
+.meter{display:grid;grid-template-columns:70px 1fr 64px;align-items:center;gap:8px}
+.meter i{display:block;height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.meter i::after{content:"";position:absolute;inset:0;width:var(--v,0%);background:var(--c,var(--muted))}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+.chart h2,.log h2{font-size:14px;font-weight:500;color:var(--muted);margin:0 0 6px}
+#log{height:150px;overflow:auto;font-size:13px;color:var(--muted);margin:0;padding:0;list-style:none}
+#log li{border-bottom:1px solid var(--line);padding:2px 0}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
+.warn{color:var(--spark);font-size:14px}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Neurônio analógico aprendendo Flappy</h1>
+  <button class="primary" id="btnConnect">Conectar Arduino</button>
+  <button id="btnTest">Modo teste sem Arduino</button>
+  <label><input type="checkbox" id="chkTrain" checked> Treino ligado</label>
+  <label>Pulso <input type="number" id="numPulse" min="1" max="500" value="33"> ms</label>
+  <label><input type="checkbox" id="chkProbe" checked> Sondar após cada morte</label>
+  <button id="btnProbe">Sondar agora</button>
+  <button id="btnZero">Zerar pesos</button>
+  <button id="btnCsv">Exportar CSV</button>
+  <button id="btnReset">Zerar estatísticas</button>
+  <span id="status">Desconectado</span>
+</div>
+<p class="warn" id="noSerial" hidden style="padding:0 18px">Este navegador não tem WebSerial. Abra o arquivo no Chrome ou no Edge, no computador.</p>
+
+<div class="wrap">
+  <div class="game"><canvas id="game" width="900" height="640"></canvas></div>
+  <div>
+    <div class="stats">
+      <div class="stat"><b id="sLife">1</b><span>vida nº</span></div>
+      <div class="stat"><b id="sScore">0</b><span>canos agora</span></div>
+      <div class="stat"><b id="sBest">0</b><span>recorde</span></div>
+      <div class="stat"><b id="sAvg">0</b><span>média das últimas 20</span></div>
+      <div class="stat"><b id="sTime">0:00</b><span>tempo jogando</span></div>
+      <div class="stat"><b id="sRate">0</b><span>spikes por segundo</span></div>
+    </div>
+    <div class="neuron">
+      <div class="cell" id="cell" title="Acende a cada spike do neurônio"></div>
+      <div class="inputs">
+        <div class="meter">Pássaro <i id="mB" style="--c:#8FC7FF"></i><em id="vB">0%</em></div>
+        <div class="meter">Cano <i id="mG" style="--c:var(--pipe)"></i><em id="vG">0%</em></div>
+        <div class="meter">Bias <i style="--v:58%;--c:var(--muted)"></i><em>36%</em></div>
+      </div>
+    </div>
+    <div class="chart">
+      <h2>Pesos medidos pela sonda (spikes por segundo com cada sinapse sozinha)</h2>
+      <div class="inputs" style="margin:4px 0 8px">
+        <div class="meter">Pássaro <i id="pP" style="--c:#8FC7FF"></i><em id="qP">–</em></div>
+        <div class="meter">Cano <i id="pC" style="--c:var(--pipe)"></i><em id="qC">–</em></div>
+        <div class="meter">Bias <i id="pW" style="--c:var(--spark)"></i><em id="qW">–</em></div>
+        <div class="meter">Base <i id="pB" style="--c:var(--muted)"></i><em id="qB">–</em></div>
+      </div>
+      <canvas id="probeChart" width="600" height="170"></canvas>
+      <p id="probeNote" style="font-size:13px;color:var(--muted);margin:6px 0 0">A sonda só funciona com o Arduino conectado.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+        <button data-m="0 1 33">Pássaro +33 ms</button><button data-m="0 0 8">Pássaro −8 ms</button>
+        <button data-m="1 1 33">Cano +33 ms</button><button data-m="1 0 8">Cano −8 ms</button>
+        <button data-m="2 1 33">Bias +33 ms</button><button data-m="2 0 8">Bias −8 ms</button>
+      </div>
+    </div>
+    <div class="chart">
+      <h2>Canos por vida (pontos) e média móvel de 20 vidas (linha)</h2>
+      <canvas id="chart" width="600" height="220"></canvas>
+    </div>
+    <div class="log">
+      <h2>Treino e eventos</h2>
+      <ul id="log"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- parâmetros do jogo (os mesmos da simulação em Python) ----------
+const P = {
+  fps: 60, gravity: 2.7, vFlap: 0.70, gap: 0.22, birdR: 0.025,
+  pipePeriod: 1.5, pipeWidth: 0.25, gapMin: 0.25, gapMax: 0.75,
+  speed: 0.36,        // largura da tela por segundo (só visual)
+  birdX: 0.28
+};
+const DUTY_MAX = 0.62;
+
+// ---------- estado ----------
+let game, lives = [], best = 0, playTime = 0, life = 1;
+let mode = "idle";          // idle | serial | test
+let pendingFlap = false, deadUntil = 0, waitingAck = false, waitingProbe = false;
+let probes = [];            // {life, b, p, c, w}
+let spikeTimes = [];
+let port = null, writer = null;
+const $ = id => document.getElementById(id);
+
+function rand(a, b) { return a + Math.random() * (b - a); }
+function newGame() {
+  game = { y: 0.5, vy: 0, t: 0, score: 0, pipes: [{ t0: 1.5, c: rand(P.gapMin, P.gapMax) }], dead: 0 };
+}
+newGame();
+
+// ---------- serial ----------
+if (!("serial" in navigator)) $("noSerial").hidden = false;
+
+async function connect() {
+  if (!("serial" in navigator)) return;
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+  } catch (e) { log("Não conectou: " + e.message); return; }
+  const enc = new TextEncoderStream();
+  enc.readable.pipeTo(port.writable);
+  writer = enc.writable.getWriter();
+  mode = "serial";
+  $("status").textContent = "Arduino conectado";
+  $("status").className = "on";
+  log("Arduino conectado");
+  send("T " + ($("chkTrain").checked ? 1 : 0));
+  send("P " + $("numPulse").value);
+  readLoop();
+  restart();
+}
+
+async function readLoop() {
+  const dec = new TextDecoderStream();
+  port.readable.pipeTo(dec.writable).catch(() => {});
+  const reader = dec.readable.getReader();
+  let buf = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        onLine(line);
+      }
+    }
+  } catch (e) { log("Leitura interrompida: " + e.message); }
+  mode = "idle";
+  $("status").textContent = "Desconectado";
+  $("status").className = "";
+}
+
+function onLine(line) {
+  if (line === "F") { pendingFlap = true; spike(); }
+  else if (line === "K") {
+    waitingAck = false;
+    if (game.dead && $("chkProbe").checked) { send("Q"); waitingProbe = true; }
+  }
+  else if (line.startsWith("Q ")) { onProbe(line.slice(2).split(" ").map(Number)); }
+  else if (line.startsWith("L ")) { log(line.slice(2)); }
+}
+
+function onProbe([b, p, c, w]) {
+  waitingProbe = false;
+  const pr = { life: lives.length, b, p, c, w };
+  probes.push(pr);
+  if (lives.length && !lives[lives.length - 1].probe) lives[lives.length - 1].probe = pr;
+  const max = Math.max(50, ...probes.map(q => Math.max(q.p, q.c, q.w, q.b)));
+  for (const [k, v] of [["P", p], ["C", c], ["W", w], ["B", b]]) {
+    $("p" + k).style.setProperty("--v", (v / max * 100).toFixed(0) + "%");
+    $("q" + k).textContent = v + " Hz";
+  }
+  const f = probes[0];
+  const d = (a, b) => (a - b >= 0 ? "+" : "") + (a - b);
+  $("probeNote").textContent = probes.length > 1
+    ? `Desde a primeira sonda: pássaro ${d(p, f.p)} Hz, cano ${d(c, f.c)} Hz, bias ${d(w, f.w)} Hz (${probes.length} sondas).`
+    : "Primeira sonda registrada.";
+  log(`Sonda: pássaro ${p} Hz, cano ${c} Hz, bias ${w} Hz, base ${b} Hz`);
+  drawProbeChart();
+}
+
+const pc = $("probeChart"), pcc = pc.getContext("2d");
+function drawProbeChart() {
+  const w = pc.width, h = pc.height, pad = 28;
+  pcc.clearRect(0, 0, w, h);
+  pcc.strokeStyle = "#24395A"; pcc.lineWidth = 1;
+  pcc.beginPath(); pcc.moveTo(pad, 6); pcc.lineTo(pad, h - pad); pcc.lineTo(w - 6, h - pad); pcc.stroke();
+  pcc.fillStyle = "#8DA2BE"; pcc.font = "12px Rubik, system-ui";
+  if (probes.length < 2) { pcc.fillText("A evolução dos pesos aparece aqui", pad + 10, h / 2); return; }
+  const max = Math.max(50, ...probes.map(q => Math.max(q.p, q.c, q.w, q.b)));
+  const n = probes.length;
+  const X = i => pad + i / (n - 1) * (w - pad - 10);
+  const Y = v => h - pad - v / max * (h - pad - 10);
+  pcc.textAlign = "right"; pcc.fillText(max + " Hz", pad + 30, 16);
+  pcc.textAlign = "left"; pcc.fillText("sonda 1", pad, h - 8); pcc.textAlign = "right"; pcc.fillText("sonda " + n, w - 6, h - 8);
+  for (const [k, col] of [["b", "#8DA2BE"], ["p", "#8FC7FF"], ["c", "#5FA8A0"], ["w", "#FFB547"]]) {
+    pcc.strokeStyle = col; pcc.lineWidth = 2; pcc.beginPath();
+    probes.forEach((q, i) => i ? pcc.lineTo(X(i), Y(q[k])) : pcc.moveTo(X(i), Y(q[k])));
+    pcc.stroke();
+  }
+}
+
+function send(s) { if (writer) writer.write(s + "\n").catch(() => {}); }
+
+function spike() {
+  const now = performance.now();
+  spikeTimes.push(now);
+  const c = $("cell");
+  c.classList.add("fire");
+  clearTimeout(spike.t);
+  spike.t = setTimeout(() => c.classList.remove("fire"), 70);
+}
+
+// ---------- modo teste: neurônio de software simples, só para testar a página ----------
+const soft = { b: -0.30, cool: 0 };
+function softStep(yb, yg) {
+  if (soft.cool > 0) { soft.cool--; return false; }
+  if (yb < yg + soft.b) { soft.cool = 10; return true; }
+  return false;
+}
+function softLearn(cause) { soft.b += 0.02 * cause; }
+
+// ---------- jogo ----------
+function step(dt) {
+  const g = game;
+  const next = g.pipes[0];
+  const yb = Math.min(Math.max(g.y, 0), 1), yg = next.c;
+
+  // entradas do neurônio
+  if (mode === "serial") send(`S ${Math.round(yb * 1000)} ${Math.round(yg * 1000)}`);
+  if (mode === "test" && softStep(yb, yg)) { pendingFlap = true; spike(); }
+  setMeter("B", DUTY_MAX * yb); setMeter("G", DUTY_MAX * (1 - yg));
+
+  if (pendingFlap) { g.vy = P.vFlap; pendingFlap = false; }
+  g.vy -= P.gravity * dt;
+  g.y += g.vy * dt;
+  g.t += dt;
+  playTime += dt;
+
+  if (g.t > next.t0 + P.pipeWidth) { g.score++; g.pipes.shift(); }
+  while (g.pipes.length < 3) {
+    const last = g.pipes[g.pipes.length - 1];
+    g.pipes.push({ t0: last.t0 + P.pipePeriod, c: rand(P.gapMin, P.gapMax) });
+  }
+
+  const p = g.pipes[0];
+  let cause = 0;
+  if (g.y < P.birdR) cause = 1;
+  else if (g.y > 1 - P.birdR) cause = -1;
+  else if (g.t >= p.t0 && g.t <= p.t0 + P.pipeWidth) {
+    if (g.y - P.birdR < p.c - P.gap / 2) cause = 1;
+    else if (g.y + P.birdR > p.c + P.gap / 2) cause = -1;
+  }
+  if (cause) die(cause, yb, yg);
+}
+
+function die(cause, yb, yg) {
+  const g = game;
+  g.dead = cause;
+  lives.push({ life, t: playTime, score: g.score, cause });
+  best = Math.max(best, g.score);
+  log(`Vida ${life}: ${g.score} ${g.score === 1 ? "cano" : "canos"}, morreu ${cause > 0 ? "embaixo" : "em cima"}`);
+  if (mode === "serial") {
+    send(`D ${cause} ${Math.round(yb * 1000)} ${Math.round(yg * 1000)}`);
+    waitingAck = true;
+  }
+  if (mode === "test" && $("chkTrain").checked) softLearn(cause);
+  deadUntil = performance.now() + 450;
+  drawChart();
+}
+
+function restart() {
+  life = lives.length + 1;
+  newGame();
+  pendingFlap = false;
+}
+
+// ---------- desenho ----------
+const cv = $("game"), cx = cv.getContext("2d");
+const W = cv.width, H = cv.height, GROUND = 60, PH = H - GROUND;
+const yPx = y => PH - y * PH;
+
+function draw() {
+  const g = game;
+  const sky = cx.createLinearGradient(0, 0, 0, PH);
+  sky.addColorStop(0, "#1D3B63"); sky.addColorStop(1, "#3F6E9E");
+  cx.fillStyle = sky; cx.fillRect(0, 0, W, PH);
+
+  // canos
+  const pw = P.pipeWidth * P.speed * W;
+  for (const p of g.pipes) {
+    const xl = P.birdX * W + (p.t0 - g.t) * P.speed * W;
+    if (xl > W || xl + pw < 0) continue;
+    const top = yPx(p.c + P.gap / 2), bot = yPx(p.c - P.gap / 2);
+    pipe(xl, 0, pw, top, true); pipe(xl, bot, pw, PH - bot, false);
+    if (p === g.pipes[0]) {                 // alvo que o neurônio enxerga
+      cx.setLineDash([6, 6]); cx.strokeStyle = "rgba(255,181,71,.55)"; cx.lineWidth = 2;
+      cx.beginPath(); cx.moveTo(P.birdX * W - 30, yPx(p.c)); cx.lineTo(xl + pw, yPx(p.c)); cx.stroke();
+      cx.setLineDash([]);
+    }
+  }
+
+  // chão
+  cx.fillStyle = "#2A3B52"; cx.fillRect(0, PH, W, GROUND);
+  cx.fillStyle = "#33496A";
+  const off = (g.t * P.speed * W) % 40;
+  for (let x = -off; x < W; x += 40) cx.fillRect(x, PH, 20, 6);
+
+  // pássaro: uma célula com faísca
+  const bx = P.birdX * W, by = yPx(g.y), r = P.birdR * PH * 1.15;
+  const fire = $("cell").classList.contains("fire");
+  cx.beginPath(); cx.arc(bx, by, r * (fire ? 2.4 : 1.8), 0, 7);
+  cx.fillStyle = fire ? "rgba(255,181,71,.35)" : "rgba(143,199,255,.15)"; cx.fill();
+  cx.beginPath(); cx.arc(bx, by, r, 0, 7);
+  cx.fillStyle = g.dead ? "#FF6B6B" : (fire ? "#FFB547" : "#CFE6FF"); cx.fill();
+  cx.lineWidth = 2; cx.strokeStyle = "#0F1B2D"; cx.stroke();
+  cx.strokeStyle = fire ? "#FFB547" : "#8FC7FF"; cx.lineWidth = 2.5;
+  for (const a of [-0.6, 0, 0.6]) {        // dendritos
+    cx.beginPath(); cx.moveTo(bx - r * Math.cos(a), by - r * Math.sin(a));
+    cx.lineTo(bx - r * 1.9 * Math.cos(a), by - r * 1.9 * Math.sin(a)); cx.stroke();
+  }
+  cx.beginPath(); cx.moveTo(bx + r, by); cx.lineTo(bx + r * 1.7, by); cx.stroke();  // axônio
+
+  // placar
+  cx.fillStyle = "#E8EEF6"; cx.font = "700 56px Rubik, system-ui"; cx.textAlign = "center";
+  cx.fillText(g.score, W / 2, 76);
+  cx.font = "500 18px Rubik, system-ui"; cx.fillStyle = "#8DA2BE";
+  cx.fillText(`vida ${life}`, W / 2, 104);
+  if (mode === "idle") {
+    cx.fillStyle = "rgba(15,27,45,.75)"; cx.fillRect(0, PH / 2 - 50, W, 100);
+    cx.fillStyle = "#E8EEF6"; cx.font = "500 22px Rubik, system-ui";
+    cx.fillText("Conecte o Arduino ou use o modo teste", W / 2, PH / 2 + 8);
+  }
+}
+
+function pipe(x, y, w, h, top) {
+  cx.fillStyle = "#5FA8A0"; cx.fillRect(x, y, w, h);
+  cx.fillStyle = "#3E7F78"; cx.fillRect(x + w * 0.72, y, w * 0.28, h);
+  const capY = top ? y + h - 18 : y;
+  cx.fillStyle = "#6FBDB4"; cx.fillRect(x - 6, capY, w + 12, 18);
+}
+
+function setMeter(k, duty) {
+  $("m" + k).style.setProperty("--v", (duty / DUTY_MAX * 100).toFixed(0) + "%");
+  $("v" + k).textContent = Math.round(duty * 100) + "%";
+}
+
+// gráfico de aprendizado
+const ch = $("chart"), cc = ch.getContext("2d");
+function drawChart() {
+  const w = ch.width, h = ch.height, pad = 28;
+  cc.clearRect(0, 0, w, h);
+  cc.strokeStyle = "#24395A"; cc.lineWidth = 1;
+  cc.beginPath(); cc.moveTo(pad, 6); cc.lineTo(pad, h - pad); cc.lineTo(w - 6, h - pad); cc.stroke();
+  cc.fillStyle = "#8DA2BE"; cc.font = "12px Rubik, system-ui";
+  if (!lives.length) { cc.fillText("Aparece depois da primeira morte", pad + 10, h / 2); return; }
+  const maxS = Math.max(5, ...lives.map(l => l.score));
+  const n = lives.length;
+  const X = i => pad + (n === 1 ? 0 : i / (n - 1)) * (w - pad - 10);
+  const Y = s => h - pad - s / maxS * (h - pad - 10);
+  cc.textAlign = "right"; cc.fillText(maxS, pad - 4, 16); cc.fillText("0", pad - 4, h - pad);
+  cc.textAlign = "left"; cc.fillText(`vida 1`, pad, h - 8); cc.textAlign = "right"; cc.fillText(`vida ${n}`, w - 6, h - 8);
+  cc.fillStyle = "rgba(143,199,255,.45)";
+  lives.forEach((l, i) => { cc.beginPath(); cc.arc(X(i), Y(l.score), 2.2, 0, 7); cc.fill(); });
+  cc.strokeStyle = "#FFB547"; cc.lineWidth = 2.2; cc.beginPath();
+  lives.forEach((l, i) => {
+    const s = lives.slice(Math.max(0, i - 19), i + 1);
+    const m = s.reduce((a, b) => a + b.score, 0) / s.length;
+    i ? cc.lineTo(X(i), Y(m)) : cc.moveTo(X(i), Y(m));
+  });
+  cc.stroke();
+}
+
+function updateStats() {
+  $("sLife").textContent = life;
+  $("sScore").textContent = game.score;
+  $("sBest").textContent = Math.max(best, game.score);
+  const last = lives.slice(-20);
+  $("sAvg").textContent = last.length ? (last.reduce((a, b) => a + b.score, 0) / last.length).toFixed(1) : "0";
+  const m = Math.floor(playTime / 60), s = Math.floor(playTime % 60);
+  $("sTime").textContent = m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+  const now = performance.now();
+  spikeTimes = spikeTimes.filter(t => now - t < 1000);
+  $("sRate").textContent = spikeTimes.length;
+}
+
+function log(msg) {
+  const li = document.createElement("li");
+  const t = new Date().toLocaleTimeString("pt-BR");
+  li.textContent = `${t}  ${msg}`;
+  const ul = $("log"); ul.prepend(li);
+  while (ul.children.length > 200) ul.lastChild.remove();
+}
+
+// ---------- laço principal com passo fixo ----------
+let acc = 0, lastT = performance.now();
+function frame(now) {
+  const dt = 1 / P.fps;
+  acc += Math.min(0.25, (now - lastT) / 1000); lastT = now;
+  while (acc >= dt) {
+    acc -= dt;
+    if (mode === "idle") continue;
+    if (game.dead) {
+      if (performance.now() > deadUntil && ((!waitingAck && !waitingProbe) || performance.now() > deadUntil + 3000)) {
+        waitingAck = false; waitingProbe = false; restart();
+      }
+      continue;
+    }
+    step(dt);
+  }
+  draw(); updateStats();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+drawChart(); drawProbeChart();
+
+// ---------- controles ----------
+$("btnConnect").onclick = connect;
+$("btnTest").onclick = () => {
+  if (mode === "serial") return;
+  mode = "test"; $("status").textContent = "Modo teste (neurônio de software)"; $("status").className = "";
+  log("Modo teste ligado"); restart();
+};
+$("chkTrain").onchange = e => send("T " + (e.target.checked ? 1 : 0));
+$("numPulse").onchange = e => send("P " + e.target.value);
+$("btnZero").onclick = () => {
+  if (mode !== "serial") { soft.b = -0.30; log("Peso de teste zerado"); return; }
+  send("Z"); game.dead = 1; waitingAck = true; deadUntil = performance.now() + 11000;
+};
+$("btnProbe").onclick = () => { if (mode === "serial") send("Q"); else log("A sonda precisa do Arduino conectado"); };
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
+  if (mode === "serial") send("M " + b.dataset.m); else log("O pulso manual precisa do Arduino conectado");
+});
+$("btnReset").onclick = () => { lives = []; probes = []; best = 0; drawProbeChart(); playTime = 0; restart(); drawChart(); log("Estatísticas zeradas"); };
+$("btnCsv").onclick = () => {
+  const rows = ["vida,tempo_s,canos,causa,sonda_base_hz,sonda_passaro_hz,sonda_cano_hz,sonda_bias_hz"].concat(lives.map(l => {
+    const q = l.probe;
+    return `${l.life},${l.t.toFixed(1)},${l.score},${l.cause > 0 ? "embaixo" : "em cima"},` + (q ? `${q.b},${q.p},${q.c},${q.w}` : ",,,");
+  }));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
+  a.download = "neuronio-flappy.csv"; a.click();
+};
+</script>
+</body>
+</html>

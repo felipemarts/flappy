@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neurônio analógico para Flappy Bird · esquemático de montagem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EBEFF2; --sheet:#F7F9FA; --ink:#1C2733; --muted:#566370; --rule:#C9D1D8;
+  --sig:#1E5AA8; --pwr:#B4261C; --w:#74399F; --ok:#2E7D4F; --warn:#9A6200;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --cond:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --paper:#10161C; --sheet:#171F27; --ink:#E1E7ED; --muted:#98A6B3; --rule:#2C3742;
+  --sig:#78ACEE; --pwr:#F2766B; --w:#C79CF0; --ok:#6CC891; --warn:#E3B04B;}}
+:root[data-theme="dark"]{color-scheme:dark; --paper:#10161C; --sheet:#171F27; --ink:#E1E7ED; --muted:#98A6B3; --rule:#2C3742;
+  --sig:#78ACEE; --pwr:#F2766B; --w:#C79CF0; --ok:#6CC891; --warn:#E3B04B;}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.6 var(--font)}
+main{max-width:1180px;margin:0 auto;padding:40px 20px 80px}
+header{max-width:760px;margin-bottom:36px}
+h1{font:600 clamp(30px,5vw,46px)/1.1 var(--cond);letter-spacing:-.01em;margin:0 0 14px}
+h2{font:600 24px/1.25 var(--cond);margin:56px 0 10px}
+h3{font:600 18px/1.3 var(--cond);margin:28px 0 6px}
+p{max-width:72ch;margin:0 0 14px}
+.lede{font-size:19px;color:var(--muted)}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:18px;overflow-x:auto;margin:14px 0 8px}
+.sheet svg{display:block;max-width:none;height:auto}
+.cap{font-size:14px;color:var(--muted);max-width:80ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--muted);margin:10px 0 0}
+.legend span::before{content:"";display:inline-block;width:22px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle;background:var(--c)}
+.tbl{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;min-width:560px;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font:600 14px/1.3 var(--cond);color:var(--muted)}
+td:first-child{white-space:nowrap;font-weight:500}
+.buy td{color:var(--warn)}
+ol.steps{padding-left:1.3em;max-width:76ch}
+ol.steps li{margin:0 0 12px;padding-left:4px}
+.verified{border-left:4px solid var(--ok);padding:4px 0 4px 16px;margin:16px 0}
+.caveat{border-left:4px solid var(--warn);padding:4px 0 4px 16px;margin:16px 0}
+a{color:var(--sig)}
+a:focus-visible{outline:2px solid var(--sig);outline-offset:3px;border-radius:3px}
+code{font-family:var(--cond);font-weight:500;background:color-mix(in srgb,var(--rule) 45%,transparent);padding:1px 5px;border-radius:4px}
+/* svg */
+svg text{font-family:var(--cond)}
+.w{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.part{fill:var(--sheet);stroke:var(--ink);stroke-width:1.7}
+.plate{stroke:var(--ink);stroke-width:2.4;fill:none;stroke-linecap:round}
+.dio{fill:var(--ink);stroke:var(--ink);stroke-width:1.2}
+.amp{fill:var(--sheet);stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round}
+.chip{fill:var(--sheet);stroke:var(--ink);stroke-width:1.8}
+.dot{fill:var(--ink)}
+.gnd line{stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
+.ref{fill:var(--ink);font-size:13px;font-weight:600}
+.val{fill:var(--muted);font-size:12.5px;font-weight:400}
+.pin{fill:var(--muted);font-size:11px}
+.pinname{fill:var(--ink);font-size:12.5px}
+.sgn{fill:var(--ink);font-size:15px;font-weight:600}
+.pol{fill:var(--ink);font-size:13px;font-weight:600}
+.node{fill:var(--sig);font-size:12.5px;font-weight:600;letter-spacing:.04em}
+.note{fill:var(--muted);font-size:12.5px;font-style:italic}
+.net rect{fill:none;stroke:var(--sig);stroke-width:1.4}.net text{fill:var(--sig);font-size:12px;font-weight:600}
+.pwr rect{fill:none;stroke:var(--pwr);stroke-width:1.4}.pwr text{fill:var(--pwr);font-size:12px;font-weight:600}
+.wnet rect{fill:none;stroke:var(--w);stroke-width:1.4}.wnet text{fill:var(--w);font-size:12px;font-weight:600}
+.port rect{fill:var(--ink);stroke:none}.port text{fill:var(--sheet);font-size:12px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Um neurônio de LM324 e 2N7000 que joga Flappy Bird</h1>
+  <p class="lede">Esquemático de montagem na protoboard. Três sinapses viram correntes, o nó SOMA aplica a lei de Kirchhoff, a membrana integra e o comparador dispara o flap.</p>
+  <p class="verified">A Etapa 1 (pesos fixos) foi verificada no CircuitsVibe: todas as etapas da simulação passaram, com 19 spikes com o pássaro abaixo do alvo e nenhum com ele acima. <a href="https://circuitsvibe.com/app.html#c=1.5VlLd-I2GP0rPt9mSCOIbGMezsmCR6dDJ2RyIMksEhbCCKKOLbm2gaQc_nuPJBvMY4B00cm0K2RJvt-9V9InWSyAxDGNEiZ4DO7jArxn6n0DdwEiBBdiGjHid0niPdMYEIQkSWjEwYXG1aNZrA-enka_wBIBG4ELxJRdIjGk4EK3dQ8I4oRM5FMSEQ5I_7gLGCXg4hLGGFsImAcu_EUjAQgC8tJPaJhrDWjyLEYaIpQQcSJ0e8VZLtF-xi3BE8K4pJzQlwRcaF7hNU_rHfBMyGuT-mIOCGbEn1LZ1SyvKNp5irel2Sj-USwbQzGja5bFDZrld0PzkJnOxni_WzMr74bmITOreZbNd2tm7UfTHEci0C-a6LvOWiu-9RzfgAbDiHDyLzAeIPBEEApOeaJ3AEWn1VXZPiJBLMN54Jq0WF0iCGVWdRdgSj0ikBStPOMlguQ1lIxbJCQeS0QE0haNevvxBFhupqDcOgzXbl1vwDUfwDUxxghafwhwzVK5RoumiaAjW7Qh2EHQicGtlJyybuzKJtu2EfRi1atsWQjuVgZjq1ZD8KCfLafmIOAS3K6o2HJzMW_KGFchp4NwMaJrizwix4DuN6rNZNNaVa__7lWF7BvdkMXt7wvqNjf0tIYjcKu0aFoIWpORALecPcRKX0Ur-BzqxGMjuCbBcEQUVdmxN1LiynUpQL1SrSEYitGrjuwulBnlkgReOWBamUaVJVKR1k0VY5wXKSlzua9NZEFuHXE2kGuJN90v_ZzC1s-nsJIprJ6m8H5D4phFwZxEaujpNBKcidJ4XkrifBznQTbLRNzAsiRTXEOvcCyLao2bcrU3bFWU57JGWRXl-afhqKIci0bv14_qQY5HW6GZUkFbw1VVUVfXVFnX11VZ5xKsyiqQJWO2dbWM2da1MmZbhbdkzLYKb6mIFVVUEauqqCLWVFEFrKuijPfbTRtcmPBRzsxGNJoyLu65yFl6-_NNGhtns8Y2T5k2vc2lH-lMtp3vbStN-Jum9WjM4o2E3_tknoCX2z31DDuM2dnLcZekneGVj-C1TsMrZ3iVI3i3p-E5GZ6NDwNef94GrKodYRvy8Pa-B3hrd4_Ataxdotlg603kIOBp0yczchbR8RG8vUOzjVc5HW_v0OyMDD4dsH-Kg9lM3Fp6e_D6pxDMdvMsHx5EvDuFYG01FY-gfd2_9vZIzgaFO0cQ96--PYjVDLF6BHH_-tuDuJZ9OOXcb2YxIvwME8E4tMDFCCbDebYuEbAhuEWLFmsImIjBtWixjoD9mR7mbAcBi70-49_0cU4_imnkqY83bK_y-nXXdiTNSEwTcB2MII7AtdM48ZzxySc2eQa3aJbKamtQdddirmOV61UHwUzoMyW2cx4wztdJg_Ewm_AIVKx8Wp6dZ7NkVtxJ-1_CRhDmzLL-u2al_miz1GePtipbkW_yyf6_-KSOC9qotOEtPj20NjPEDFwnF3CFtAv0IHz5MZ5asAbs3DS3Ec1SbRtTnR_eArpD0yw5O0zVKeItqJvJLJz76kcw_fX_iBEu1e0BelQDnCtjE1klszoYIIhoSEkC7pj4MV0iSU123KHmnEhtHFF1OA3IC7gOgoCp46icJh7x5Ts-46vL24evO27bpfJO8MqbfPl6fE6o_eINiLfHEU-aZgMEnAT5Dy1AwKkaro2LIp14V6lDroyBtPCZBgRc8FjkTVkSz9iQFtOHC3WIV4H03Y9P-GSaXji9hjT2IhYm-t7_efdTb3W5zoJQRImxMELGu2JEkUGShHjPHZ7QKJqGCTJGbMIS4t8yfify1dQnr8joq1t7ZHRubu_vkNHr9Ds3vxlLQ96hGR_y1C-I_pT6cPnEn7hPE0Mpjo0rA18-8fGUe_LPDEPwvqwvnBmLtMf5-aWxlC_RF8WWxK_cM1YvxDSZhrL7EzdSPqUhnTBeqFcwPruU1am8gpUy1bVbWgt7pRasM5SRygTK1xWjiwvjd8KpT4yGUXCKNjaC-Mw1QhLHJBIGGRL2IoyRMIg_E6Wsb9Mo2E6xst3ZYwEpfU-lL8RKJJkTlugRKDhayoaXmz2stEtqTRgxnvi88KFx9cE4T18823nrn-M2D-LKnS21D5aD5d8">Abrir a simulação</a>.</p>
+</header>
+
+<h2>Esquemático principal</h2>
+<p>As três colunas da esquerda são idênticas. Etiquetas com o mesmo nome estão ligadas entre si, mesmo sem fio desenhado.</p>
+<div class="sheet"><svg viewBox="0 0 1490 600" width="1490" role="img" aria-labelledby="t0"><title id="t0">Esquemático do neurônio</title><desc>Três sinapses com 2N7000 somam correntes no nó SOMA; LM324 integra, compara e dispara.</desc>
+<g transform="translate(40,0)">
+<g class="port"><rect x="84.4" y="38" width="131.2" height="20" rx="10"/><text x="150" y="52" text-anchor="middle">D9 · PWM pássaro</text></g>
+<polyline class="w" points="150,58 150,80"/>
+<polyline class="w" points="150,80 150,93.0"/>
+<polyline class="w" points="150,137.0 150,150"/>
+<rect class="part" x="143" y="93.0" width="14" height="44" rx="2"/>
+<text class="ref" x="136" y="112.0" text-anchor="end">RIP</text>
+<text class="val" x="136" y="127.0" text-anchor="end">10 kΩ</text>
+<polyline class="w" points="150,150 150,170"/>
+<circle class="dot" cx="150" cy="170" r="3.2"/>
+<polyline class="w" points="150,170 270,170"/>
+<circle class="dot" cx="200" cy="170" r="3.2"/>
+<polyline class="w" points="200,170 200,188.0"/>
+<polyline class="w" points="200,232.0 200,250"/>
+<rect class="part" x="193" y="188.0" width="14" height="44" rx="2"/>
+<text class="ref" x="214" y="207.0" text-anchor="start">RRP</text>
+<text class="val" x="214" y="222.0" text-anchor="start">1 kΩ</text>
+<g class="net"><rect x="177.6" y="250" width="44.8" height="20" rx="10"/><text x="200" y="264" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="270,170 270,197.0"/>
+<polyline class="w" points="270,205.0 270,232"/>
+<line class="plate" x1="258" y1="197.0" x2="282" y2="197.0"/>
+<path class="plate" d="M258,208.0 Q270,202.0 282,208.0" fill="none"/>
+<text class="pol" x="252" y="195.0" text-anchor="middle">+</text>
+<text class="ref" x="288" y="199.0" text-anchor="start">CFP</text>
+<text class="val" x="288" y="214.0" text-anchor="start">1 µF</text>
+<g class="gnd"><line x1="270" y1="232" x2="270" y2="240"/><line x1="259" y1="240" x2="281" y2="240"/><line x1="263" y1="244" x2="277" y2="244"/><line x1="267" y1="248" x2="273" y2="248"/></g>
+<polyline class="w" points="150,170 150,305"/>
+<line class="plate" x1="138" y1="300" x2="138" y2="311"/>
+<line class="plate" x1="138" y1="314" x2="138" y2="322"/>
+<line class="plate" x1="138" y1="325" x2="138" y2="336"/>
+<line class="plate" x1="131" y1="300" x2="131" y2="336"/>
+<polyline class="w" points="138,305 150,305"/>
+<polyline class="w" points="138,331 150,331"/>
+<polyline class="w" points="150,318 150,331"/>
+<path class="dio" d="M139,318 L147,314 L147,322 Z"/>
+<polyline class="w" points="147,318 150,318"/>
+<text class="pin" x="158" y="294" text-anchor="start">D</text>
+<text class="pin" x="158" y="348" text-anchor="start">S</text>
+<text class="pin" x="124" y="312" text-anchor="end">G</text>
+<text class="ref" x="160" y="322" text-anchor="start">MP</text>
+<text class="val" x="160" y="336" text-anchor="start">2N7000</text>
+<polyline class="w" points="150,331 150,420"/>
+<polyline class="w" points="131,318 90,318"/>
+<circle class="dot" cx="90" cy="318" r="3.2"/>
+<polyline class="w" points="90,200 90,237.0"/>
+<polyline class="w" points="90,281.0 90,318"/>
+<rect class="part" x="83" y="237.0" width="14" height="44" rx="2"/>
+<text class="ref" x="76" y="256.0" text-anchor="end">RWP</text>
+<text class="val" x="76" y="271.0" text-anchor="end">1 MΩ</text>
+<g class="wnet"><rect x="71.2" y="180" width="37.6" height="20" rx="10"/><text x="90" y="194" text-anchor="middle">W_P</text></g>
+<polyline class="w" points="90,318 90,341.0"/>
+<polyline class="w" points="90,349.0 90,372"/>
+<line class="plate" x1="78" y1="341.0" x2="102" y2="341.0"/>
+<line class="plate" x1="78" y1="349.0" x2="102" y2="349.0"/>
+<text class="ref" x="72" y="343.0" text-anchor="end">CWP</text>
+<text class="val" x="72" y="358.0" text-anchor="end">1 µF poliéster</text>
+<g class="gnd"><line x1="90" y1="372" x2="90" y2="380"/><line x1="79" y1="380" x2="101" y2="380"/><line x1="83" y1="384" x2="97" y2="384"/><line x1="87" y1="388" x2="93" y2="388"/></g>
+<g class="port"><rect x="308.4" y="38" width="203.20000000000002" height="20" rx="10"/><text x="410" y="52" text-anchor="middle">D10 · PWM cano (invertido)</text></g>
+<polyline class="w" points="410,58 410,80"/>
+<polyline class="w" points="410,80 410,93.0"/>
+<polyline class="w" points="410,137.0 410,150"/>
+<rect class="part" x="403" y="93.0" width="14" height="44" rx="2"/>
+<text class="ref" x="396" y="112.0" text-anchor="end">RIC</text>
+<text class="val" x="396" y="127.0" text-anchor="end">10 kΩ</text>
+<polyline class="w" points="410,150 410,170"/>
+<circle class="dot" cx="410" cy="170" r="3.2"/>
+<polyline class="w" points="410,170 530,170"/>
+<circle class="dot" cx="460" cy="170" r="3.2"/>
+<polyline class="w" points="460,170 460,188.0"/>
+<polyline class="w" points="460,232.0 460,250"/>
+<rect class="part" x="453" y="188.0" width="14" height="44" rx="2"/>
+<text class="ref" x="474" y="207.0" text-anchor="start">RRC</text>
+<text class="val" x="474" y="222.0" text-anchor="start">1 kΩ</text>
+<g class="net"><rect x="437.6" y="250" width="44.8" height="20" rx="10"/><text x="460" y="264" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="530,170 530,197.0"/>
+<polyline class="w" points="530,205.0 530,232"/>
+<line class="plate" x1="518" y1="197.0" x2="542" y2="197.0"/>
+<path class="plate" d="M518,208.0 Q530,202.0 542,208.0" fill="none"/>
+<text class="pol" x="512" y="195.0" text-anchor="middle">+</text>
+<text class="ref" x="548" y="199.0" text-anchor="start">CFC</text>
+<text class="val" x="548" y="214.0" text-anchor="start">1 µF</text>
+<g class="gnd"><line x1="530" y1="232" x2="530" y2="240"/><line x1="519" y1="240" x2="541" y2="240"/><line x1="523" y1="244" x2="537" y2="244"/><line x1="527" y1="248" x2="533" y2="248"/></g>
+<polyline class="w" points="410,170 410,305"/>
+<line class="plate" x1="398" y1="300" x2="398" y2="311"/>
+<line class="plate" x1="398" y1="314" x2="398" y2="322"/>
+<line class="plate" x1="398" y1="325" x2="398" y2="336"/>
+<line class="plate" x1="391" y1="300" x2="391" y2="336"/>
+<polyline class="w" points="398,305 410,305"/>
+<polyline class="w" points="398,331 410,331"/>
+<polyline class="w" points="410,318 410,331"/>
+<path class="dio" d="M399,318 L407,314 L407,322 Z"/>
+<polyline class="w" points="407,318 410,318"/>
+<text class="pin" x="418" y="294" text-anchor="start">D</text>
+<text class="pin" x="418" y="348" text-anchor="start">S</text>
+<text class="pin" x="384" y="312" text-anchor="end">G</text>
+<text class="ref" x="420" y="322" text-anchor="start">MC</text>
+<text class="val" x="420" y="336" text-anchor="start">2N7000</text>
+<polyline class="w" points="410,331 410,420"/>
+<circle class="dot" cx="410" cy="420" r="3.2"/>
+<polyline class="w" points="391,318 350,318"/>
+<circle class="dot" cx="350" cy="318" r="3.2"/>
+<polyline class="w" points="350,200 350,237.0"/>
+<polyline class="w" points="350,281.0 350,318"/>
+<rect class="part" x="343" y="237.0" width="14" height="44" rx="2"/>
+<text class="ref" x="336" y="256.0" text-anchor="end">RWC</text>
+<text class="val" x="336" y="271.0" text-anchor="end">1 MΩ</text>
+<g class="wnet"><rect x="331.2" y="180" width="37.6" height="20" rx="10"/><text x="350" y="194" text-anchor="middle">W_C</text></g>
+<polyline class="w" points="350,318 350,341.0"/>
+<polyline class="w" points="350,349.0 350,372"/>
+<line class="plate" x1="338" y1="341.0" x2="362" y2="341.0"/>
+<line class="plate" x1="338" y1="349.0" x2="362" y2="349.0"/>
+<text class="ref" x="332" y="343.0" text-anchor="end">CWC</text>
+<text class="val" x="332" y="358.0" text-anchor="end">1 µF poliéster</text>
+<g class="gnd"><line x1="350" y1="372" x2="350" y2="380"/><line x1="339" y1="380" x2="361" y2="380"/><line x1="343" y1="384" x2="357" y2="384"/><line x1="347" y1="388" x2="353" y2="388"/></g>
+<g class="port"><rect x="597.2" y="38" width="145.6" height="20" rx="10"/><text x="670" y="52" text-anchor="middle">D5 · PWM bias 36 %</text></g>
+<polyline class="w" points="670,58 670,80"/>
+<polyline class="w" points="670,80 670,93.0"/>
+<polyline class="w" points="670,137.0 670,150"/>
+<rect class="part" x="663" y="93.0" width="14" height="44" rx="2"/>
+<text class="ref" x="656" y="112.0" text-anchor="end">RIB</text>
+<text class="val" x="656" y="127.0" text-anchor="end">10 kΩ</text>
+<polyline class="w" points="670,150 670,170"/>
+<circle class="dot" cx="670" cy="170" r="3.2"/>
+<polyline class="w" points="670,170 790,170"/>
+<circle class="dot" cx="720" cy="170" r="3.2"/>
+<polyline class="w" points="720,170 720,188.0"/>
+<polyline class="w" points="720,232.0 720,250"/>
+<rect class="part" x="713" y="188.0" width="14" height="44" rx="2"/>
+<text class="ref" x="734" y="207.0" text-anchor="start">RRB</text>
+<text class="val" x="734" y="222.0" text-anchor="start">1 kΩ</text>
+<g class="net"><rect x="697.6" y="250" width="44.8" height="20" rx="10"/><text x="720" y="264" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="790,170 790,197.0"/>
+<polyline class="w" points="790,205.0 790,232"/>
+<line class="plate" x1="778" y1="197.0" x2="802" y2="197.0"/>
+<path class="plate" d="M778,208.0 Q790,202.0 802,208.0" fill="none"/>
+<text class="pol" x="772" y="195.0" text-anchor="middle">+</text>
+<text class="ref" x="808" y="199.0" text-anchor="start">CFB</text>
+<text class="val" x="808" y="214.0" text-anchor="start">1 µF</text>
+<g class="gnd"><line x1="790" y1="232" x2="790" y2="240"/><line x1="779" y1="240" x2="801" y2="240"/><line x1="783" y1="244" x2="797" y2="244"/><line x1="787" y1="248" x2="793" y2="248"/></g>
+<polyline class="w" points="670,170 670,305"/>
+<line class="plate" x1="658" y1="300" x2="658" y2="311"/>
+<line class="plate" x1="658" y1="314" x2="658" y2="322"/>
+<line class="plate" x1="658" y1="325" x2="658" y2="336"/>
+<line class="plate" x1="651" y1="300" x2="651" y2="336"/>
+<polyline class="w" points="658,305 670,305"/>
+<polyline class="w" points="658,331 670,331"/>
+<polyline class="w" points="670,318 670,331"/>
+<path class="dio" d="M659,318 L667,314 L667,322 Z"/>
+<polyline class="w" points="667,318 670,318"/>
+<text class="pin" x="678" y="294" text-anchor="start">D</text>
+<text class="pin" x="678" y="348" text-anchor="start">S</text>
+<text class="pin" x="644" y="312" text-anchor="end">G</text>
+<text class="ref" x="680" y="322" text-anchor="start">MB</text>
+<text class="val" x="680" y="336" text-anchor="start">2N7000</text>
+<polyline class="w" points="670,331 670,420"/>
+<circle class="dot" cx="670" cy="420" r="3.2"/>
+<polyline class="w" points="651,318 610,318"/>
+<circle class="dot" cx="610" cy="318" r="3.2"/>
+<polyline class="w" points="610,200 610,237.0"/>
+<polyline class="w" points="610,281.0 610,318"/>
+<rect class="part" x="603" y="237.0" width="14" height="44" rx="2"/>
+<text class="ref" x="596" y="256.0" text-anchor="end">RWB</text>
+<text class="val" x="596" y="271.0" text-anchor="end">1 MΩ</text>
+<g class="wnet"><rect x="591.2" y="180" width="37.6" height="20" rx="10"/><text x="610" y="194" text-anchor="middle">W_B</text></g>
+<polyline class="w" points="610,318 610,341.0"/>
+<polyline class="w" points="610,349.0 610,372"/>
+<line class="plate" x1="598" y1="341.0" x2="622" y2="341.0"/>
+<line class="plate" x1="598" y1="349.0" x2="622" y2="349.0"/>
+<text class="ref" x="592" y="343.0" text-anchor="end">CWB</text>
+<text class="val" x="592" y="358.0" text-anchor="end">1 µF poliéster</text>
+<g class="gnd"><line x1="610" y1="372" x2="610" y2="380"/><line x1="599" y1="380" x2="621" y2="380"/><line x1="603" y1="384" x2="617" y2="384"/><line x1="607" y1="388" x2="613" y2="388"/></g>
+<polyline class="w" points="150,420 880,420"/>
+<circle class="dot" cx="840" cy="420" r="3.2"/>
+<text class="node" x="820" y="440" text-anchor="end">SOMA</text>
+<path class="amp" d="M880,400 L880,470 L950,435 Z"/>
+<text class="sgn" x="887" y="425" text-anchor="start">−</text>
+<text class="sgn" x="887" y="455" text-anchor="start">+</text>
+<text class="pin" x="876" y="416" text-anchor="end">6</text>
+<text class="pin" x="876" y="446" text-anchor="end">5</text>
+<text class="pin" x="954" y="429" text-anchor="start">7</text>
+<text class="ref" x="902" y="406" text-anchor="start">U1B</text>
+<polyline class="w" points="880,450 865,450 865,480"/>
+<g class="net"><rect x="842.6" y="480" width="44.8" height="20" rx="10"/><text x="865" y="494" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="950,435 990,435"/>
+<circle class="dot" cx="990" cy="435" r="3.2"/>
+<polyline class="w" points="840,420 840,300"/>
+<polyline class="w" points="990,435 990,300"/>
+<polyline class="w" points="840,300 906.0,300"/>
+<polyline class="w" points="924.0,300 990,300"/>
+<path class="dio" d="M906.0,291 L906.0,309 L924.0,300 Z"/><line class="plate" x1="924.0" y1="291" x2="924.0" y2="309"/>
+<text class="ref" x="915.0" y="284" text-anchor="middle">DCL <tspan class='val'>1N4007</tspan></text>
+<polyline class="w" points="840,342 893.0,342"/>
+<polyline class="w" points="937.0,342 990,342"/>
+<rect class="part" x="893.0" y="335" width="44" height="14" rx="2"/>
+<text class="ref" x="915.0" y="329" text-anchor="middle">RLK <tspan class='val'>7 MΩ (7 × 1 MΩ)</tspan></text>
+<polyline class="w" points="840,384 911.0,384"/>
+<polyline class="w" points="919.0,384 990,384"/>
+<line class="plate" x1="911.0" y1="372" x2="911.0" y2="396"/><line class="plate" x1="919.0" y1="372" x2="919.0" y2="396"/>
+<text class="ref" x="915.0" y="366" text-anchor="middle">CM <tspan class='val'>100 nF</tspan></text>
+<circle class="dot" cx="840" cy="342" r="3.2"/>
+<circle class="dot" cx="840" cy="384" r="3.2"/>
+<circle class="dot" cx="990" cy="342" r="3.2"/>
+<circle class="dot" cx="990" cy="384" r="3.2"/>
+<text class="node" x="996" y="425" text-anchor="start">MEMBRANA</text>
+<polyline class="w" points="990,435 1003.0,435"/>
+<polyline class="w" points="1047.0,435 1060,435"/>
+<rect class="part" x="1003.0" y="428" width="44" height="14" rx="2"/>
+<text class="ref" x="1025.0" y="459" text-anchor="middle">RH1 <tspan class='val'>1 kΩ</tspan></text>
+<polyline class="w" points="1060,435 1080,435"/>
+<circle class="dot" cx="1070" cy="435" r="3.2"/>
+<path class="amp" d="M1080,415 L1080,485 L1150,450 Z"/>
+<text class="sgn" x="1087" y="440" text-anchor="start">+</text>
+<text class="sgn" x="1087" y="470" text-anchor="start">−</text>
+<text class="pin" x="1076" y="431" text-anchor="end">10</text>
+<text class="pin" x="1076" y="461" text-anchor="end">9</text>
+<text class="pin" x="1154" y="444" text-anchor="start">8</text>
+<text class="ref" x="1102" y="421" text-anchor="start">U1C</text>
+<polyline class="w" points="1080,465 1065,465 1065,500"/>
+<g class="net"><rect x="1042.6" y="500" width="44.8" height="20" rx="10"/><text x="1065" y="514" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="1150,450 1190,450"/>
+<circle class="dot" cx="1190" cy="450" r="3.2"/>
+<polyline class="w" points="1070,435 1070,370"/>
+<polyline class="w" points="1070,370 1091.0,370"/>
+<polyline class="w" points="1099.0,370 1120,370"/>
+<line class="plate" x1="1091.0" y1="358" x2="1091.0" y2="382"/><line class="plate" x1="1099.0" y1="358" x2="1099.0" y2="382"/>
+<text class="ref" x="1095.0" y="352" text-anchor="middle">CPF <tspan class='val'>100 nF</tspan></text>
+<polyline class="w" points="1120,370 1133.0,370"/>
+<polyline class="w" points="1177.0,370 1190,370"/>
+<rect class="part" x="1133.0" y="363" width="44" height="14" rx="2"/>
+<text class="ref" x="1155.0" y="394" text-anchor="middle">RPF <tspan class='val'>2,2 kΩ</tspan></text>
+<polyline class="w" points="1190,370 1190,450"/>
+<text class="node" x="1196" y="472" text-anchor="start">SPIKE</text>
+<polyline class="w" points="1190,450 1204.0,450"/>
+<polyline class="w" points="1248.0,450 1262,450"/>
+<rect class="part" x="1204.0" y="443" width="44" height="14" rx="2"/>
+<text class="ref" x="1226.0" y="437" text-anchor="middle">RSP <tspan class='val'>1 kΩ</tspan></text>
+<g class="port"><rect x="1262" y="440" width="131.2" height="20" rx="10"/><text x="1327.6" y="454" text-anchor="middle">D7 · interrupção</text></g>
+<polyline class="w" points="1190,450 1190,545"/>
+<polyline class="w" points="1190,545 1130,545"/>
+<polyline class="w" points="1070,545 1091.0,545"/>
+<polyline class="w" points="1109.0,545 1130,545"/>
+<path class="dio" d="M1109.0,536 L1109.0,554 L1091.0,545 Z"/><line class="plate" x1="1091.0" y1="536" x2="1091.0" y2="554"/>
+<text class="ref" x="1100.0" y="571" text-anchor="middle">DRS <tspan class='val'>1N4007</tspan></text>
+<polyline class="w" points="1070,545 1030,545"/>
+<polyline class="w" points="960,545 973.0,545"/>
+<polyline class="w" points="1017.0,545 1030,545"/>
+<rect class="part" x="973.0" y="538" width="44" height="14" rx="2"/>
+<text class="ref" x="995.0" y="569" text-anchor="middle">RRS <tspan class='val'>2,2 kΩ</tspan></text>
+<polyline class="w" points="960,545 840,545 840,420"/>
+<text class="note" x="900" y="585" text-anchor="start">reset: cada spike descarrega a membrana</text>
+</g></svg></div>
+<div class="legend">
+  <span style="--c:var(--sig)">VREF, nó compartilhado (≈ 1,56 V)</span>
+  <span style="--c:var(--w)">W_P, W_C, W_B: entrada do peso</span>
+  <span style="--c:var(--pwr)">5V do Arduino</span>
+  <span style="--c:var(--ink)">pino do Arduino Leonardo</span>
+</div>
+
+<h2>Referência e alimentação</h2>
+<p>Um único LM324 faz os quatro papéis: U1A gera VREF, U1B integra, U1C compara e U1D fica sem uso, amarrado como seguidor para não oscilar.</p>
+<div class="sheet"><svg viewBox="0 0 640 300" width="640" role="img" aria-labelledby="t0"><title id="t0">Referência e alimentação</title><desc>Divisor 2,2 k e 1 k com seguidor U1A gera VREF; U1D sem uso amarrada como seguidor.</desc>
+<g class="pwr"><rect x="74.8" y="20" width="30.4" height="20" rx="10"/><text x="90" y="34" text-anchor="middle">5V</text></g>
+<polyline class="w" points="90,40 90,60"/>
+<polyline class="w" points="90,60 90,78.0"/>
+<polyline class="w" points="90,122.0 90,140"/>
+<rect class="part" x="83" y="78.0" width="14" height="44" rx="2"/>
+<text class="ref" x="76" y="97.0" text-anchor="end">RT</text>
+<text class="val" x="76" y="112.0" text-anchor="end">2,2 kΩ</text>
+<circle class="dot" cx="90" cy="150" r="3.2"/>
+<polyline class="w" points="90,140 90,160"/>
+<polyline class="w" points="90,160 90,173.0"/>
+<polyline class="w" points="90,217.0 90,230"/>
+<rect class="part" x="83" y="173.0" width="14" height="44" rx="2"/>
+<text class="ref" x="76" y="192.0" text-anchor="end">RB</text>
+<text class="val" x="76" y="207.0" text-anchor="end">1 kΩ</text>
+<g class="gnd"><line x1="90" y1="230" x2="90" y2="238"/><line x1="79" y1="238" x2="101" y2="238"/><line x1="83" y1="242" x2="97" y2="242"/><line x1="87" y1="246" x2="93" y2="246"/></g>
+<polyline class="w" points="90,150 200,150"/>
+<path class="amp" d="M200,130 L200,200 L270,165 Z"/>
+<text class="sgn" x="207" y="155" text-anchor="start">+</text>
+<text class="sgn" x="207" y="185" text-anchor="start">−</text>
+<text class="pin" x="196" y="146" text-anchor="end">3</text>
+<text class="pin" x="196" y="176" text-anchor="end">2</text>
+<text class="pin" x="274" y="159" text-anchor="start">1</text>
+<text class="ref" x="222" y="136" text-anchor="start">U1A</text>
+<polyline class="w" points="270,165 300,165"/>
+<circle class="dot" cx="285" cy="165" r="3.2"/>
+<g class="net"><rect x="300" y="155" width="44.8" height="20" rx="10"/><text x="322.4" y="169" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="285,165 285,215 185,215 185,180 200,180"/>
+<path class="amp" d="M470,130 L470,200 L540,165 Z"/>
+<text class="sgn" x="477" y="155" text-anchor="start">+</text>
+<text class="sgn" x="477" y="185" text-anchor="start">−</text>
+<text class="pin" x="466" y="146" text-anchor="end">12</text>
+<text class="pin" x="466" y="176" text-anchor="end">13</text>
+<text class="pin" x="544" y="159" text-anchor="start">14</text>
+<text class="ref" x="492" y="136" text-anchor="start">U1D</text>
+<polyline class="w" points="470,150 445,150"/>
+<g class="net"><rect x="400.2" y="140" width="44.8" height="20" rx="10"/><text x="422.6" y="154" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="540,165 560,165 560,215 455,215 455,180 470,180"/>
+<text class="note" x="470" y="240" text-anchor="start">canal sem uso</text>
+<g class="pwr"><rect x="29.6" y="265" width="30.4" height="20" rx="10"/><text x="44.8" y="279" text-anchor="middle">5V</text></g>
+<polyline class="w" points="60,275 140,275"/>
+<text class="note" x="146" y="279" text-anchor="start">LM324 pino 4  ·  GND no pino 11  ·  100 nF entre 4 e 11 colado no CI</text>
+</svg></div>
+
+<h2>Os pesos</h2>
+<h3>Etapa 1: pesos fixos (verificada)</h3>
+<div class="tbl"><table>
+<tr><th>Etiqueta</th><th>Ligar em</th><th>Papel</th></tr>
+<tr><td>W_P</td><td>5V</td><td>Sinapse do pássaro totalmente ligada</td></tr>
+<tr><td>W_C</td><td>5V</td><td>Sinapse do cano totalmente ligada</td></tr>
+<tr><td>W_B</td><td>cursor do trimpot 3296W, extremos em 5V e GND, ajustado para 3,4 V</td><td>Bias</td></tr>
+</table></div>
+
+<h3>Etapa 2: treino pelo Arduino (ainda não simulada)</h3>
+<p>Desligue W_P, W_C e W_B das ligações fixas e leve cada um a um canal do CD4051. Na morte, o Arduino escolhe a sinapse (A e B), põe o pino de erro em 5 V ou 0 V e solta o INH pelo tempo do pulso. Fora disso o INH fica em 5 V e o capacitor de peso fica isolado.</p>
+<div class="sheet"><svg viewBox="0 0 760 360" width="760" role="img" aria-labelledby="t0"><title id="t0">Etapa 2: treino com CD4051</title><desc>O Arduino escolhe a sinapse pelo CD4051 e injeta carga no capacitor de peso pelo resistor de 1 MΩ.</desc>
+<rect class="chip" x="300" y="40" width="170" height="250" rx="6"/>
+<text class="ref" x="385.0" y="30" text-anchor="middle">U2 · CD4051</text>
+<text class="pinname" x="308" y="74" text-anchor="start">COM</text>
+<text class="pin" x="294" y="65" text-anchor="end">3</text>
+<polyline class="w" points="300,70 210,70"/>
+<g class="port"><rect x="129.2" y="60" width="80.8" height="20" rx="10"/><text x="169.6" y="74" text-anchor="middle">D4 · erro</text></g>
+<text class="pinname" x="308" y="119" text-anchor="start">A</text>
+<text class="pin" x="294" y="110" text-anchor="end">11</text>
+<polyline class="w" points="300,115 210,115"/>
+<g class="port"><rect x="172.4" y="105" width="37.6" height="20" rx="10"/><text x="191.2" y="119" text-anchor="middle">D12</text></g>
+<text class="pinname" x="308" y="164" text-anchor="start">B</text>
+<text class="pin" x="294" y="155" text-anchor="end">10</text>
+<polyline class="w" points="300,160 210,160"/>
+<g class="port"><rect x="172.4" y="150" width="37.6" height="20" rx="10"/><text x="191.2" y="164" text-anchor="middle">D11</text></g>
+<text class="pinname" x="308" y="209" text-anchor="start">C</text>
+<text class="pin" x="294" y="200" text-anchor="end">9</text>
+<polyline class="w" points="300,205 210,205"/>
+<polyline class="w" points="210,205 210,209"/>
+<g class="gnd"><line x1="210" y1="209" x2="210" y2="217"/><line x1="199" y1="217" x2="221" y2="217"/><line x1="203" y1="221" x2="217" y2="221"/><line x1="207" y1="225" x2="213" y2="225"/></g>
+<text class="pinname" x="308" y="254" text-anchor="start">INH</text>
+<text class="pin" x="294" y="245" text-anchor="end">6</text>
+<polyline class="w" points="300,250 210,250"/>
+<g class="port"><rect x="179.6" y="240" width="30.4" height="20" rx="10"/><text x="194.8" y="254" text-anchor="middle">D8</text></g>
+<circle class="dot" cx="260" cy="250" r="3.2"/>
+<polyline class="w" points="260,250 260,263.0"/>
+<polyline class="w" points="260,307.0 260,320"/>
+<rect class="part" x="253" y="263.0" width="14" height="44" rx="2"/>
+<text class="ref" x="246" y="282.0" text-anchor="end">RPU</text>
+<text class="val" x="246" y="297.0" text-anchor="end">10 kΩ</text>
+<g class="pwr"><rect x="244.8" y="320" width="30.4" height="20" rx="10"/><text x="260" y="334" text-anchor="middle">5V</text></g>
+<text class="pinname" x="462" y="94" text-anchor="end">X0</text>
+<text class="pin" x="476" y="85" text-anchor="start">13</text>
+<polyline class="w" points="470,90 560,90"/>
+<g class="wnet"><rect x="560" y="80" width="37.6" height="20" rx="10"/><text x="578.8" y="94" text-anchor="middle">W_P</text></g>
+<text class="pinname" x="462" y="144" text-anchor="end">X1</text>
+<text class="pin" x="476" y="135" text-anchor="start">14</text>
+<polyline class="w" points="470,140 560,140"/>
+<g class="wnet"><rect x="560" y="130" width="37.6" height="20" rx="10"/><text x="578.8" y="144" text-anchor="middle">W_C</text></g>
+<text class="pinname" x="462" y="194" text-anchor="end">X2</text>
+<text class="pin" x="476" y="185" text-anchor="start">15</text>
+<polyline class="w" points="470,190 560,190"/>
+<g class="wnet"><rect x="560" y="180" width="37.6" height="20" rx="10"/><text x="578.8" y="194" text-anchor="middle">W_B</text></g>
+<text class="pinname" x="462" y="244" text-anchor="end">VDD 16 → 5V</text>
+<text class="pinname" x="462" y="262" text-anchor="end">VSS 8, VEE 7 → GND</text>
+<text class="pinname" x="462" y="280" text-anchor="end">X3–X7 livres</text>
+</svg></div>
+<p class="cap">Pulsos de partida da simulação em Python com 1 µF: 33 ms para carregar e cerca de 8 ms para descarregar. O resistor de 10 kΩ mantém o INH alto enquanto o Arduino reinicia, para nenhum peso ser apagado por acidente.</p>
+
+<h2>Ligações do Arduino Leonardo</h2>
+<div class="tbl"><table>
+<tr><th>Pino</th><th>Vai para</th><th>Função</th></tr>
+<tr><td>D9</td><td>RIP</td><td>PWM da altura do pássaro (Timer1, configure ~31 kHz)</td></tr>
+<tr><td>D10</td><td>RIC</td><td>PWM da altura do cano, invertida (Timer1)</td></tr>
+<tr><td>D5</td><td>RIB</td><td>PWM fixo de 36 % do bias (Timer3)</td></tr>
+<tr><td>D7</td><td>RSP</td><td>Spike, entrada de interrupção (RISING)</td></tr>
+<tr><td>D4</td><td>CD4051 pino 3</td><td>Erro do treino: 5 V carrega, 0 V descarrega (Etapa 2)</td></tr>
+<tr><td>D12, D11</td><td>CD4051 pinos 11 e 10</td><td>Escolhe a sinapse (Etapa 2)</td></tr>
+<tr><td>D8</td><td>CD4051 pino 6</td><td>INH, em nível baixo só durante o pulso (Etapa 2)</td></tr>
+<tr><td>5V, GND</td><td>trilhas da protoboard</td><td>Alimentação de tudo</td></tr>
+</table></div>
+<p class="cap">Duty 31 % equivale a entrada zero, abaixo excita e acima inibe. Use de 0 a 62 %. A simulação usou o Arduino Uno no D2; no Leonardo o equivalente é o D7.</p>
+
+<h2>Lista de componentes</h2>
+<div class="tbl"><table>
+<tr><th>Componente</th><th>Qtd</th><th>Onde</th></tr>
+<tr><td>LM324N</td><td>1</td><td>U1A a U1D</td></tr>
+<tr><td>2N7000</td><td>3</td><td>MP, MC, MB (escolha os de limiar mais baixo)</td></tr>
+<tr><td>1N4007</td><td>2</td><td>DCL, DRS</td></tr>
+<tr><td>Resistor 10 kΩ</td><td>4</td><td>RIP, RIC, RIB, RPU</td></tr>
+<tr><td>Resistor 1 kΩ</td><td>6</td><td>RRP, RRC, RRB, RB, RH1, RSP</td></tr>
+<tr><td>Resistor 2,2 kΩ</td><td>3</td><td>RT, RPF, RRS</td></tr>
+<tr><td>Resistor 1 MΩ</td><td>10</td><td>RWP, RWC, RWB e 7 em série formando o RLK</td></tr>
+<tr><td>Capacitor cerâmico 100 nF (104)</td><td>4</td><td>CM, CPF, desacoplamento do LM324 e do CD4051</td></tr>
+<tr><td>Capacitor eletrolítico 1 µF</td><td>3</td><td>CFP, CFC, CFB, filtros do PWM</td></tr>
+<tr class="buy"><td>Capacitor de poliéster 1 µF (105)</td><td>3</td><td>CWP, CWC, CWB, memória dos pesos (o único item a comprar)</td></tr>
+<tr><td>Trimpot 3296W</td><td>1</td><td>Peso do bias na Etapa 1</td></tr>
+<tr><td>CD4051</td><td>1</td><td>Treino, Etapa 2</td></tr>
+<tr><td>Arduino Leonardo</td><td>1</td><td>Entradas, contagem de spikes e treino</td></tr>
+</table></div>
+
+<h2>Ordem de montagem</h2>
+<ol class="steps">
+<li><strong>Alimentação e VREF.</strong> LM324 com o chanfro à esquerda, pino 4 no 5V, pino 11 no GND e 100 nF entre eles. Monte RT, RB e U1A. VREF deve medir perto de 1,56 V.</li>
+<li><strong>U1D sem uso.</strong> Pino 12 em VREF, pino 13 ligado ao 14.</li>
+<li><strong>Membrana.</strong> Monte U1B com CM, RLK e DCL (faixa do diodo do lado da saída, pino 7). Sem sinapses, a saída fica em VREF; se encostar em 0 V ou 3,5 V, revise as ligações.</li>
+<li><strong>Comparador e reset.</strong> Monte U1C com RH1, CPF e RPF, depois DRS (faixa virada para o RRS) e RRS de volta ao nó SOMA.</li>
+<li><strong>Primeira sinapse.</strong> 2N7000 com a face plana para você: S, G, D da esquerda para a direita. Monte só a do pássaro, com W_P em 5V. Com PWM baixo no D9 o neurônio deve disparar; com PWM alto, parar.</li>
+<li><strong>Cano e bias.</strong> Monte as outras duas colunas. No eletrolítico, a perna longa (+) vai no nó entre RI e RR.</li>
+<li><strong>Spike no Arduino.</strong> Ligue RSP ao D7 e conte as bordas na interrupção pela serial.</li>
+<li><strong>Etapa 2.</strong> Quando tudo acima funcionar, troque as ligações fixas dos pesos pelo CD4051.</li>
+</ol>
+
+<h2>O que foi e o que não foi verificado</h2>
+<p class="verified">Simulado no CircuitsVibe, todas as etapas passando: as sinapses com os pesos fixos, o integrador com vazamento de 7 MΩ, o comparador com realimentação por capacitor, o reset e a contagem de spikes pelo Arduino. O |Vds| máximo dos MOSFETs ficou em 2,86 mV e a membrana chegou no máximo a 1,645 V.</p>
+<p class="caveat">Fora da simulação: os filtros de 1 µF do PWM (a simulação usou a tensão média), o trimpot, o bloco do CD4051, o Leonardo e o treino em hardware. O LM324 foi simulado pelo LM358, de mesmo núcleo, e o modelo do 2N7000 é estimado, sem região sublimiar.</p>
+</main>
+</body>
+</html>
