@@ -1,477 +1,1441 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-lang="pt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Neurônio analógico jogando Flappy</title>
+<!-- Endereço público desta página: troque %%SITE%% pelo endereço real (aparece só aqui no <head>) -->
+<title>Neurônio analógico que aprende a jogar Flappy Bird</title>
+<meta name="description" content="Um único neurônio feito com um LM324 e três MOSFETs 2N7000 aprende sozinho a jogar Flappy Bird. Painel ao vivo, esquemático animado, manual de montagem e código aberto.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="felipemarts">
+<meta name="theme-color" content="#123B63">
+<link rel="canonical" href="%%SITE%%">
+<link rel="alternate" hreflang="pt-BR" href="%%SITE%%">
+<link rel="alternate" hreflang="en" href="%%SITE%%?lang=en">
+<link rel="alternate" hreflang="x-default" href="%%SITE%%">
+<meta property="og:type" content="article">
+<meta property="og:url" content="%%SITE%%">
+<meta property="og:title" content="Neurônio analógico que aprende a jogar Flappy Bird">
+<meta property="og:description" content="Um LM324, três MOSFETs e alguns capacitores: um neurônio de verdade, em hardware, aprendendo a jogar sozinho em três minutos.">
+<meta property="og:image" content="%%SITE%%og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Painel com o jogo Flappy Bird, a rede neural, o esquemático animado e o gráfico dos pesos">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Neurônio analógico que aprende a jogar Flappy Bird">
+<meta name="twitter:description" content="Um LM324, três MOSFETs e alguns capacitores aprendendo a jogar Flappy Bird sozinhos.">
+<meta name="twitter:image" content="%%SITE%%og-image.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23123B63'/%3E%3Cg stroke='%23FFB8A3' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M18 22l-8-6M16 32H6M18 42l-8 6M44 32h12'/%3E%3C/g%3E%3Ccircle cx='31' cy='32' r='13' fill='%23FF8F70'/%3E%3Ccircle cx='34' cy='29' r='5' fill='%23C2452A'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+ {"@type":"TechArticle","headline":"Neurônio analógico que aprende a jogar Flappy Bird","alternativeHeadline":"An analog neuron that learns to play Flappy Bird",
+  "description":"Um único neurônio feito com um LM324 e três MOSFETs 2N7000 aprende sozinho a jogar Flappy Bird.","inLanguage":["pt-BR","en"],
+  "url":"%%SITE%%","image":"%%SITE%%og-image.png","author":{"@type":"Person","name":"felipemarts","url":"https://github.com/felipemarts"},
+  "keywords":"computação neuromórfica, neurônio analógico, perceptron, spiking neuron, LM324, 2N7000, Arduino, Flappy Bird, neuromorphic computing, analog neuron"},
+ {"@type":"SoftwareSourceCode","name":"flappy","codeRepository":"https://github.com/felipemarts/flappy","programmingLanguage":["C++","JavaScript"],"runtimePlatform":"Arduino Leonardo"}
+]}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0F1B2D; --panel:#16263D; --line:#24395A; --ink:#E8EEF6; --muted:#8DA2BE;
-  --spark:#FFB547; --sky1:#1D3B63; --sky2:#3F6E9E; --pipe:#5FA8A0; --pipe2:#3E7F78;
-  --ground:#2A3B52; --bad:#FF6B6B; --good:#7DDB9F;
-  --font:"Rubik",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bp:#123B63; --bp-deep:#0C2B4A; --line:#DCEBFA; --dim:#9DBAD6; --rule:rgba(220,235,250,.28); --grid:rgba(220,235,250,.07);
+  --b:#FFD166; --c:#6FE3B4;
+  --sans:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --cond:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--font)}
-.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
-.bar h1{font-size:17px;font-weight:700;margin:0 12px 0 0}
-button{font:500 14px var(--font);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
-button:hover{border-color:var(--muted)}
-button.primary{background:var(--spark);color:#1B1300;border-color:var(--spark)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--spark);outline-offset:2px}
-label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px}
-input[type=number]{width:62px;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
-#status{font-size:14px;color:var(--muted)}
-#status.on{color:var(--good)}
-.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:18px;padding:18px;max-width:1500px;margin:0 auto}
-@media (max-width:900px){.wrap{grid-template-columns:1fr}}
-.game{align-self:start;position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-canvas{display:block;width:100%;height:auto}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.stat b{display:block;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
-.stat span{font-size:13px;color:var(--muted)}
-.neuron{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
-.cell{width:38px;height:38px;border-radius:50%;background:#2B3E5C;box-shadow:0 0 0 2px #2B3E5C inset;transition:background .25s,box-shadow .25s}
-.cell.fire{background:var(--spark);box-shadow:0 0 22px 6px rgba(255,181,71,.55);transition:none}
-.inputs{flex:1;display:grid;gap:6px;font-size:13px;color:var(--muted)}
-.meter{display:grid;grid-template-columns:70px 1fr 64px;align-items:center;gap:8px}
-.meter i{display:block;height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
-.meter i::after{content:"";position:absolute;inset:0;width:var(--v,0%);background:var(--c,var(--muted))}
-.chart{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
-.chart h2,.log h2{font-size:14px;font-weight:500;color:var(--muted);margin:0 0 6px}
-#log{height:150px;overflow:auto;font-size:13px;color:var(--muted);margin:0;padding:0;list-style:none}
-#log li{border-bottom:1px solid var(--line);padding:2px 0}
-.log{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}
-.warn{color:var(--spark);font-size:14px}
+html{background:var(--bp-deep)}
+body{margin:0;color:var(--line);font:400 16px/1.5 var(--sans)}
+[data-lang="en"] .l-pt,[data-lang="pt"] .l-en{display:none}
+
+/* ---------- painel (uma tela inteira) ---------- */
+.dash{height:100vh;min-height:560px;display:grid;grid-template-rows:auto minmax(0,1fr);padding:14px 16px 16px;gap:12px;
+  background:
+    linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 32px,
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/32px 100%,
+    var(--bp)}
+.top{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.top h1{font:600 clamp(20px,1.7vw,30px)/1.1 var(--cond);margin:0;letter-spacing:.01em}
+.stats{display:flex;gap:24px;margin-left:auto;flex-wrap:wrap}
+.stat{display:flex;align-items:baseline;gap:8px;font:500 15px var(--cond);color:var(--dim)}
+.stat b{font:600 clamp(22px,1.9vw,34px)/1 var(--cond);color:var(--line);font-variant-numeric:tabular-nums;min-width:1.6ch;text-align:right}
+.btns{display:flex;gap:10px}
+.btn[hidden]{display:none}
+.btn{font:600 16px var(--cond);letter-spacing:.02em;color:var(--bp-deep);background:var(--b);border:0;border-radius:3px;padding:8px 16px;cursor:pointer}
+.btn:hover{background:#FFDD8A}
+.btn.on{background:transparent;color:var(--c);box-shadow:inset 0 0 0 1px var(--c);cursor:default}
+.lang{display:flex;border:1px solid var(--rule);border-radius:3px;overflow:hidden}
+.lang button{font:600 14px var(--cond);letter-spacing:.04em;color:var(--dim);background:transparent;border:0;padding:5px 9px;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--line);color:var(--bp-deep)}
+.dash button:focus-visible{outline:2px solid var(--line);outline-offset:3px}
+.grid{display:grid;gap:12px;min-height:0;
+  grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  grid-template-rows:minmax(0,.82fr) minmax(0,.62fr) minmax(0,.56fr);
+  grid-template-areas:"game net" "game circ" "pesos circ"}
+.frame{position:relative;border:1px solid var(--rule);background:rgba(12,43,74,.42);min-width:0;min-height:0;overflow:hidden}
+.frame::before,.frame::after{content:"";position:absolute;width:9px;height:9px;border:solid var(--line);pointer-events:none;z-index:2}
+.frame::before{left:-1px;top:-1px;border-width:2px 0 0 2px}
+.frame::after{right:-1px;bottom:-1px;border-width:0 2px 2px 0}
+.frame h2{position:absolute;left:12px;top:8px;margin:0;font:600 15px/1 var(--cond);color:var(--dim);z-index:2;letter-spacing:.02em}
+.frame canvas,.frame svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.game{grid-area:game}.net{grid-area:net}.circ{grid-area:circ}.pesos{grid-area:pesos}
+#badge{position:absolute;right:12px;top:8px;z-index:3;font:600 14px var(--cond);color:var(--bp-deep);background:var(--line);padding:2px 9px;border-radius:2px}
+#badge[hidden]{display:none}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:4;font:500 16px var(--cond);background:var(--bp-deep);border:1px solid var(--rule);padding:6px 14px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+#confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9}
+#circ text{font-family:var(--cond);fill:var(--dim);font-size:15px}
+#circ .big{fill:var(--line);font-size:17px;font-weight:600}
+#circ .wire{fill:none;stroke:var(--line);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+#circ .part{fill:var(--bp-deep);stroke:var(--line);stroke-width:1.6}
+#circ .flow{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-dasharray:2 13}
+@media (max-width:900px){
+  .dash{height:auto}
+  .grid{grid-template-columns:1fr;grid-template-rows:none;grid-template-areas:"game" "net" "circ" "pesos"}
+  .frame{height:62vw;min-height:260px}
+  .stats{margin-left:0;gap:16px}
+}
+
+/* ---------- parte didática e manual: sistema de cores do esquemático de montagem ---------- */
+.doc{
+  --paper:#EBEFF2; --sheet:#F7F9FA; --ink:#1C2733; --muted:#566370; --rule:#C9D1D8;
+  --sig:#1E5AA8; --pwr:#B4261C; --w:#74399F; --ok:#2E7D4F; --warn:#9A6200; --tp:#C2410C;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --pcond:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  background:var(--paper);color:var(--ink);font:400 17px/1.6 var(--font);padding:64px 20px 96px}
+@media (prefers-color-scheme:dark){.doc{
+  color-scheme:dark; --paper:#10161C; --sheet:#171F27; --ink:#E1E7ED; --muted:#98A6B3; --rule:#2C3742;
+  --sig:#78ACEE; --pwr:#F2766B; --w:#C79CF0; --ok:#6CC891; --warn:#E3B04B; --tp:#E8590C;}}
+.doc .wrap{max-width:1180px;margin:0 auto}
+.doc .col{max-width:760px}
+.doc h2{font:600 clamp(28px,3.2vw,38px)/1.12 var(--pcond);letter-spacing:-.01em;margin:72px 0 12px}
+.doc .part-title{font:600 clamp(34px,4.4vw,52px)/1.05 var(--pcond);letter-spacing:-.01em;margin:96px 0 14px;padding-top:28px;border-top:2px solid var(--ink)}
+.doc h3{font:600 20px/1.3 var(--pcond);margin:30px 0 6px}
+.doc p{max-width:72ch;margin:0 0 14px}
+.doc li{max-width:70ch}
+.doc .lede{font-size:20px;line-height:1.55;color:var(--muted)}
+.doc ul,.doc ol{padding-left:1.3em;margin:0 0 16px}
+.doc li{margin-bottom:9px;padding-left:2px}
+.doc a{color:var(--sig)}
+.doc a:focus-visible{outline:2px solid var(--sig);outline-offset:3px;border-radius:3px}
+.doc code,.doc kbd{font:500 .92em var(--pcond);background:color-mix(in srgb,var(--rule) 55%,transparent);padding:1px 6px;border-radius:4px}
+.doc kbd{border-bottom:2px solid var(--rule)}
+.doc .links{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 0}
+.doc .links a{font:600 16px var(--pcond);text-decoration:none;color:var(--sheet);background:var(--ink);padding:9px 16px;border-radius:4px}
+.doc .links a.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.doc .verified{border-left:4px solid var(--ok);padding:4px 0 4px 16px;margin:18px 0}
+.doc .caveat{border-left:4px solid var(--warn);padding:4px 0 4px 16px;margin:18px 0}
+.doc .tbl{overflow-x:auto;margin:10px 0 18px}
+.doc table{border-collapse:collapse;min-width:560px;width:100%;font-size:15.5px}
+.doc th,.doc td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+.doc th{font:600 14.5px/1.3 var(--pcond);color:var(--muted)}
+.doc td:first-child{white-space:nowrap;font-weight:500}
+.doc .buy td{color:var(--warn)}
+.doc .sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;padding:18px;overflow-x:auto;margin:14px 0 8px}
+.doc .sheet svg{display:block;max-width:none;height:auto}
+.doc .cap{font-size:14.5px;color:var(--muted);max-width:80ch}
+.doc .legend{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--muted);margin:10px 0 0}
+.doc .legend span::before{content:"";display:inline-block;width:22px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle;background:var(--c)}
+.doc figure{margin:20px 0 24px;max-width:760px}
+.doc figcaption{font-size:14.5px;color:var(--muted);margin-top:6px}
+#curva{width:100%;height:auto;display:block;border:1px solid var(--rule);border-radius:10px;background:var(--sheet)}
+#curva text{font-family:var(--pcond);font-size:15px;fill:var(--muted)}
+#curva .ax{stroke:var(--ink)}#curva .gl{stroke:var(--rule)}#curva .cv{fill:none;stroke:var(--sig);stroke-width:3}#curva .lb{fill:var(--sig);font-weight:600}
+.doc footer{margin-top:88px;padding-top:20px;border-top:1px solid var(--rule);font-size:15px;color:var(--muted)}
+/* esquemáticos de montagem */
+.doc svg text{font-family:var(--pcond)}
+.doc .w{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.doc .sheet .part{fill:var(--sheet);stroke:var(--ink);stroke-width:1.7}
+.doc .plate{stroke:var(--ink);stroke-width:2.4;fill:none;stroke-linecap:round}
+.doc .dio{fill:var(--ink);stroke:var(--ink);stroke-width:1.2}
+.doc .amp{fill:var(--sheet);stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round}
+.doc .chip{fill:var(--sheet);stroke:var(--ink);stroke-width:1.8}
+.doc .dot{fill:var(--ink)}
+.doc .gnd line{stroke:var(--ink);stroke-width:1.7;stroke-linecap:round}
+.doc .ref{fill:var(--ink);font-size:13px;font-weight:600}
+.doc .val{fill:var(--muted);font-size:12.5px;font-weight:400}
+.doc .pin{fill:var(--muted);font-size:11px}
+.doc .pinname{fill:var(--ink);font-size:12.5px}
+.doc .sgn{fill:var(--ink);font-size:15px;font-weight:600}
+.doc .pol{fill:var(--ink);font-size:13px;font-weight:600}
+.doc .node{fill:var(--sig);font-size:12.5px;font-weight:600;letter-spacing:.04em}
+.doc .note{fill:var(--muted);font-size:12.5px;font-style:italic}
+.doc .net rect{fill:none;stroke:var(--sig);stroke-width:1.4}.doc .net text{fill:var(--sig);font-size:12px;font-weight:600}
+.doc .pwr rect{fill:none;stroke:var(--pwr);stroke-width:1.4}.doc .pwr text{fill:var(--pwr);font-size:12px;font-weight:600}
+.doc .wnet rect{fill:none;stroke:var(--w);stroke-width:1.4}.doc .wnet text{fill:var(--w);font-size:12px;font-weight:600}
+.doc .port rect{fill:var(--ink);stroke:none}.doc .port text{fill:var(--sheet);font-size:12px;font-weight:600}
+.doc .tp line{stroke:var(--tp);stroke-width:1.5;stroke-dasharray:3 3}.doc .tp circle{fill:none;stroke:var(--tp);stroke-width:2.5}.doc .tp rect{fill:var(--tp)}.doc .tp text{fill:#fff;font-size:12px;font-weight:600}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
 <body>
-<div class="bar">
-  <h1>Neurônio analógico aprendendo Flappy</h1>
-  <button class="primary" id="btnConnect">Conectar Arduino</button>
-  <button id="btnTest">Modo teste sem Arduino</button>
-  <label><input type="checkbox" id="chkTrain" checked> Treino ligado</label>
-  <label>Pulso <input type="number" id="numPulse" min="1" max="500" value="33"> ms</label>
-  <label><input type="checkbox" id="chkProbe" checked> Sondar após cada morte</label>
-  <button id="btnProbe">Sondar agora</button>
-  <button id="btnZero">Zerar pesos</button>
-  <button id="btnCsv">Exportar CSV</button>
-  <button id="btnReset">Zerar estatísticas</button>
-  <span id="status">Desconectado</span>
-</div>
-<p class="warn" id="noSerial" hidden style="padding:0 18px">Este navegador não tem WebSerial. Abra o arquivo no Chrome ou no Edge, no computador.</p>
 
-<div class="wrap">
-  <div class="game"><canvas id="game" width="900" height="640"></canvas></div>
-  <div>
+<header class="dash">
+  <div class="top">
+    <h1 data-en="An analog neuron learning Flappy Bird">Um neurônio analógico aprendendo Flappy Bird</h1>
+    <div class="btns"><button class="btn" id="btnConnect">Conectar Arduino</button><button class="btn" id="btnSim">Simulação</button></div>
+    <div class="lang" role="group" aria-label="Idioma / Language"><button data-set="pt" aria-pressed="true" lang="pt-BR">PT</button><button data-set="en" aria-pressed="false" lang="en">EN</button></div>
     <div class="stats">
-      <div class="stat"><b id="sLife">1</b><span>vida nº</span></div>
-      <div class="stat"><b id="sScore">0</b><span>canos agora</span></div>
-      <div class="stat"><b id="sBest">0</b><span>recorde</span></div>
-      <div class="stat"><b id="sAvg">0</b><span>média das últimas 20</span></div>
-      <div class="stat"><b id="sTime">0:00</b><span>tempo jogando</span></div>
-      <div class="stat"><b id="sRate">0</b><span>spikes por segundo</span></div>
-    </div>
-    <div class="neuron">
-      <div class="cell" id="cell" title="Acende a cada spike do neurônio"></div>
-      <div class="inputs">
-        <div class="meter">Pássaro <i id="mB" style="--c:#8FC7FF"></i><em id="vB">0%</em></div>
-        <div class="meter">Cano <i id="mG" style="--c:var(--pipe)"></i><em id="vG">0%</em></div>
-        <div class="meter">Bias <i style="--v:58%;--c:var(--muted)"></i><em>36%</em></div>
-      </div>
-    </div>
-    <div class="chart">
-      <h2>Pesos medidos pela sonda (spikes por segundo com cada sinapse sozinha)</h2>
-      <div class="inputs" style="margin:4px 0 8px">
-        <div class="meter">Pássaro <i id="pP" style="--c:#8FC7FF"></i><em id="qP">–</em></div>
-        <div class="meter">Cano <i id="pC" style="--c:var(--pipe)"></i><em id="qC">–</em></div>
-        <div class="meter">Bias <i id="pW" style="--c:var(--spark)"></i><em id="qW">–</em></div>
-        <div class="meter">Base <i id="pB" style="--c:var(--muted)"></i><em id="qB">–</em></div>
-      </div>
-      <canvas id="probeChart" width="600" height="170"></canvas>
-      <p id="probeNote" style="font-size:13px;color:var(--muted);margin:6px 0 0">A sonda só funciona com o Arduino conectado.</p>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
-        <button data-m="0 1 33">Pássaro +33 ms</button><button data-m="0 0 8">Pássaro −8 ms</button>
-        <button data-m="1 1 33">Cano +33 ms</button><button data-m="1 0 8">Cano −8 ms</button>
-        <button data-m="2 1 33">Bias +33 ms</button><button data-m="2 0 8">Bias −8 ms</button>
-      </div>
-    </div>
-    <div class="chart">
-      <h2>Canos por vida (pontos) e média móvel de 20 vidas (linha)</h2>
-      <canvas id="chart" width="600" height="220"></canvas>
-    </div>
-    <div class="log">
-      <h2>Treino e eventos</h2>
-      <ul id="log"></ul>
+      <div class="stat"><span data-en="life">vida</span> <b id="sLife">1</b></div>
+      <div class="stat"><span data-en="pipes now">canos agora</span> <b id="sScore">0</b></div>
+      <div class="stat"><span data-en="best">recorde</span> <b id="sBest">0</b></div>
+      <div class="stat"><span data-en="pipes per minute">canos por minuto</span> <b id="sRate">0</b></div>
+      <div class="stat"><span data-en="deaths">mortes</span> <b id="sDeaths">0</b></div>
+      <div class="stat"><span data-en="time">tempo</span> <b id="sTime">0:00</b></div>
     </div>
   </div>
+  <div class="grid">
+    <section class="frame game" aria-label="Flappy Bird"><canvas id="game"></canvas><span id="badge" hidden data-en="simulation, no Arduino">simulação, sem Arduino</span><div id="toast" role="status"></div></section>
+    <section class="frame net"><h2 data-en="The neuron: three inputs, three weights, one decision">O neurônio: três entradas, três pesos, uma decisão</h2><canvas id="net"></canvas></section>
+    <section class="frame circ"><h2 data-en="The circuit, with live currents">O circuito, com as correntes de agora</h2><svg id="circ" viewBox="0 8 960 544" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Esquemático animado / Animated schematic"></svg></section>
+    <section class="frame pesos"><h2 data-en="Weights: the voltage on each capacitor">Pesos: a tensão em cada capacitor</h2><canvas id="wchart"></canvas></section>
+  </div>
+</header>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<main class="doc">
+<div class="wrap">
+
+<!-- ======================= SOBRE ======================= -->
+<div class="col l-pt" lang="pt-BR">
+  <h2 style="margin-top:0">Um neurônio de verdade, em hardware, aprendendo a jogar</h2>
+  <p class="lede">Um único neurônio, montado com um LM324, três MOSFETs 2N7000, resistores e capacitores, decide quando o pássaro bate asa. Ninguém programou a regra: ele começa sem saber nada, morre dezenas de vezes e, em uns três minutos, passa a atravessar os canos sozinho.</p>
+  <p>Esta página é o painel ao vivo do experimento, a explicação de como ele funciona e o manual completo de montagem. O código, os firmwares e as simulações estão no repositório.</p>
+  <div class="links"><a href="https://github.com/felipemarts/flappy">Código no GitHub</a><a class="alt" href="?demo=1">Ver a simulação, sem hardware</a></div>
+</div>
+<div class="col l-en" lang="en">
+  <h2 style="margin-top:0">A real neuron, in hardware, learning to play</h2>
+  <p class="lede">A single neuron, built from an LM324, three 2N7000 MOSFETs, resistors and capacitors, decides when the bird flaps. Nobody programmed the rule: it starts knowing nothing, dies dozens of times and, after about three minutes, flies through the pipes on its own.</p>
+  <p>This page is the live dashboard for the experiment, an explanation of how it works and the full build guide. The code, firmware and simulations are in the repository.</p>
+  <div class="links"><a href="https://github.com/felipemarts/flappy">Code on GitHub</a><a class="alt" href="?demo=1&amp;lang=en">Open the simulation, no hardware</a></div>
 </div>
 
+<!-- ======================= O QUE ESTÁ NA TELA ======================= -->
+<div class="col l-pt" lang="pt-BR">
+  <h2>O que está acontecendo na tela</h2>
+  <p>O jogo roda no navegador. A cada quadro, a página manda para o Arduino a altura do pássaro e a altura do próximo vão. O Arduino transforma esses dois números em tensões, o circuito analógico decide, e cada pulso que sai do neurônio volta para o jogo como um bater de asas.</p>
+  <ul>
+    <li><strong>Jogo.</strong> A linha tracejada é o centro do próximo vão, que é o que o neurônio enxerga. O pássaro acende quando o neurônio dispara.</li>
+    <li><strong>O neurônio.</strong> As três entradas chegam pela esquerda. A espessura de cada ligação é o peso; as bolinhas cheias empurram o neurônio a disparar e os anéis vazios seguram.</li>
+    <li><strong>O circuito.</strong> O mesmo neurônio, como ele existe na protoboard. Os pontos correndo nos fios mostram o sentido e o tamanho da corrente de cada sinapse, e a chave do treino fecha a cada morte, mostrando quanto o peso andou.</li>
+    <li><strong>Pesos.</strong> A tensão medida em cada capacitor ao longo do tempo. É a memória do neurônio.</li>
+  </ul>
+  <p class="caveat">O que é medido de verdade: as tensões dos três pesos (lidas pelo Arduino direto nos gates), os spikes e os pulsos de treino. O que é calculado para a animação: o tamanho de cada corrente, a partir dos pesos e da curva medida dos MOSFETs, e o traço da membrana, que aparece em câmera lenta porque o neurônio real dispara centenas de vezes por segundo.</p>
+</div>
+<div class="col l-en" lang="en">
+  <h2>What you are seeing</h2>
+  <p>The game runs in the browser. On every frame the page sends the Arduino the bird's height and the height of the next gap. The Arduino turns those two numbers into voltages, the analog circuit decides, and every pulse that leaves the neuron comes back to the game as a flap.</p>
+  <ul>
+    <li><strong>Game.</strong> The dashed line is the center of the next gap, which is what the neuron sees. The bird lights up when the neuron fires.</li>
+    <li><strong>The neuron.</strong> The three inputs come in from the left. The thickness of each connection is its weight; filled dots push the neuron to fire and hollow rings hold it back.</li>
+    <li><strong>The circuit.</strong> The same neuron as it exists on the breadboard. The dots running along the wires show the direction and size of each synapse's current, and the training switch closes on every death, showing how far the weight moved.</li>
+    <li><strong>Weights.</strong> The voltage measured on each capacitor over time. It is the neuron's memory.</li>
+  </ul>
+  <p class="caveat">What is actually measured: the three weight voltages (read by the Arduino straight from the gates), the spikes and the training pulses. What is computed for the animation: the size of each current, from the weights and the measured MOSFET curve, and the membrane trace, shown in slow motion because the real neuron fires hundreds of times per second.</p>
+</div>
+
+<!-- ======================= COMO PENSA ======================= -->
+<div class="col l-pt" lang="pt-BR">
+  <h2>Como o circuito pensa</h2>
+  <h3>A sinapse é um MOSFET usado como resistor</h3>
+  <p>Cada entrada chega como um PWM do Arduino, filtrado até virar uma tensão. Ela passa por um 2N7000 antes de chegar ao neurônio. A tensão no gate desse MOSFET decide quanto da corrente passa: com o gate baixo ele está aberto e a entrada não conta; com o gate alto ele conduz e a entrada pesa na decisão. Essa tensão fica guardada em um capacitor de 1 µF. Ela é o peso.</p>
+  <p>Toda entrada varia em torno de uma tensão de referência, o VREF. Acima dela a corrente entra no neurônio e o inibe; abaixo, a corrente sai e o excita. Por isso a altura do pássaro entra direta (pássaro alto inibe) e a altura do cano entra invertida (cano alto excita).</p>
+  <h3>A soma é a lei de Kirchhoff</h3>
+  <p>As três sinapses terminam no mesmo nó. Não existe um somador: as correntes simplesmente se somam ali, como manda a lei dos nós. É a parte do cálculo que a física faz de graça.</p>
+  <h3>O neurônio integra e dispara</h3>
+  <p>Um amplificador operacional com um capacitor de 100 nF integra a corrente somada. Essa é a membrana. Quando ela cruza o limiar, um segundo amplificador, ligado como comparador, solta um pulso: o spike. O mesmo pulso descarrega a membrana por um diodo e o ciclo recomeça. Quanto maior a corrente que excita, mais spikes por segundo. Um capacitor na realimentação do comparador fixa a largura do pulso e cria um período refratário, o intervalo mínimo entre dois disparos. Um resistor de 7 MΩ em paralelo com a membrana faz o neurônio esquecer devagar: é um neurônio <em>leaky integrate-and-fire</em>.</p>
+  <p>Com o pássaro abaixo do alvo, a soma excita, o neurônio dispara e o pássaro sobe. Acima do alvo a soma inibe e ele cai. O resultado é o pássaro oscilando logo abaixo do centro do vão.</p>
+</div>
+<div class="col l-en" lang="en">
+  <h2>How the circuit thinks</h2>
+  <h3>The synapse is a MOSFET used as a resistor</h3>
+  <p>Each input arrives as a PWM signal from the Arduino, filtered into a voltage. It goes through a 2N7000 before reaching the neuron. The voltage on that MOSFET's gate decides how much current gets through: with the gate low it is off and the input does not count; with the gate high it conducts and the input weighs in on the decision. That voltage is stored on a 1 µF capacitor. It is the weight.</p>
+  <p>Every input swings around a reference voltage, VREF. Above it, current flows into the neuron and inhibits it; below it, current flows out and excites it. That is why the bird's height goes in directly (a high bird inhibits) and the pipe's height goes in inverted (a high pipe excites).</p>
+  <h3>The sum is Kirchhoff's law</h3>
+  <p>All three synapses end at the same node. There is no adder: the currents simply add up there, as the current law says. This is the part of the computation that physics does for free.</p>
+  <h3>The neuron integrates and fires</h3>
+  <p>An op-amp with a 100 nF capacitor integrates the summed current. That is the membrane. When it crosses the threshold, a second op-amp, wired as a comparator, releases a pulse: the spike. The same pulse discharges the membrane through a diode and the cycle starts again. The larger the exciting current, the more spikes per second. A capacitor in the comparator's feedback sets the pulse width and creates a refractory period, the minimum gap between two spikes. A 7 MΩ resistor across the membrane makes the neuron slowly forget: it is a <em>leaky integrate-and-fire</em> neuron.</p>
+  <p>With the bird below the target, the sum excites, the neuron fires and the bird rises. Above the target the sum inhibits and it falls. The result is the bird hovering just below the center of the gap.</p>
+</div>
+
+<!-- ======================= COMO APRENDE ======================= -->
+<div class="col l-pt" lang="pt-BR">
+  <h2>Como ele aprende</h2>
+  <p>A única informação que o neurônio recebe sobre o seu desempenho é como morreu. Morreu embaixo: devia ter batido mais asa. Morreu em cima: bateu demais. A partir disso, cada peso muda na direção que teria ajudado, na proporção do quanto aquela entrada estava ativa na hora da morte. É a regra do perceptron, de 1958.</p>
+  <ol>
+    <li>O pássaro morre e a página avisa o Arduino da causa e das alturas naquele instante.</li>
+    <li>Para cada sinapse, o Arduino lê a tensão do gate e calcula um pulso que faz o peso andar um passo fixo em volts: 0,4 V multiplicado pelo erro e pela entrada.</li>
+    <li>Um CD4051 liga o capacitor daquele peso, por um resistor de 1 MΩ, a 5 V ou a 0 V durante o pulso. A carga fica no capacitor.</li>
+  </ol>
+  <p>Dois detalhes fazem a diferença. Os pesos do pássaro e do cano sobem com o passo cheio e descem com metade, o que os empurra para a região em que o MOSFET conduz bem. E a correção encolhe depois de uma vida longa: quem passou cinquenta canos errou pouco, então muda pouco.</p>
+  <p>No gráfico dos pesos dá para ver três fases. Primeiro o peso do pássaro sobe sozinho até o MOSFET acordar, e o pássaro para de cair no chão. Depois o peso do cano cresce devagar, enquanto o neurônio descobre que a altura do cano importa. Por último o bias encontra o ponto que centraliza o voo.</p>
+  <h3>Por que o passo é em volts</h3>
+  <p>A primeira versão usava pulsos de duração fixa. Em um circuito RC isso puxa qualquer peso para metade da alimentação, cerca de 2,6 V, que é justamente onde o 2N7000 começa a conduzir e se comporta pior: deixa passar três vezes mais corrente em um sentido que no outro. O neurônio ficava preso ali e não passava de um ou dois canos. Dosar o pulso para andar um valor fixo em volts acabou com esse puxão.</p>
+</div>
+<div class="col l-en" lang="en">
+  <h2>How it learns</h2>
+  <p>The only feedback the neuron gets about how it did is how it died. It died at the bottom: it should have flapped more. It died at the top: it flapped too much. From that, every weight moves in the direction that would have helped, in proportion to how active its input was at the moment of death. It is the perceptron rule, from 1958.</p>
+  <ol>
+    <li>The bird dies and the page tells the Arduino the cause and the heights at that instant.</li>
+    <li>For each synapse, the Arduino reads the gate voltage and works out a pulse that moves the weight a fixed step in volts: 0.4 V times the error times the input.</li>
+    <li>A CD4051 connects that weight's capacitor, through a 1 MΩ resistor, to 5 V or 0 V for the length of the pulse. The charge stays on the capacitor.</li>
+  </ol>
+  <p>Two details make the difference. The bird and pipe weights go up with the full step and down with half of it, which pushes them into the region where the MOSFET conducts well. And the correction shrinks after a long life: if it got through fifty pipes, it was only slightly wrong, so it changes only slightly.</p>
+  <p>The weights chart shows three phases. First the bird weight rises on its own until its MOSFET wakes up and the bird stops falling to the ground. Then the pipe weight grows slowly while the neuron discovers that the pipe height matters. Last, the bias finds the point that centers the flight.</p>
+  <h3>Why the step is in volts</h3>
+  <p>The first version used pulses of fixed length. In an RC circuit that pulls any weight toward half the supply, about 2.6 V, which is exactly where the 2N7000 starts to conduct and behaves worst: it passes three times more current in one direction than the other. The neuron got stuck there and never got past one or two pipes. Sizing each pulse to move a fixed number of volts removed that pull.</p>
+</div>
+
+<!-- ======================= BANCADA ======================= -->
+<div class="col l-pt" lang="pt-BR">
+  <h2>O que a bancada mediu</h2>
+  <p>Antes de confiar no aprendizado, o circuito passou por uma bateria de testes automáticos (<code>neuronio-bancada.html</code> com o firmware <code>neuronio_bancada.ino</code>). Os números abaixo são desta montagem; os de outra serão um pouco diferentes.</p>
+</div>
+<div class="col l-en" lang="en">
+  <h2>What the test bench measured</h2>
+  <p>Before trusting the learning, the circuit went through an automated test suite (<code>neuronio-bancada.html</code> with the <code>neuronio_bancada.ino</code> firmware). The numbers below are from this build; another build will be slightly different.</p>
+</div>
+<figure>
+  <svg id="curva" viewBox="0 0 760 300" role="img" aria-label="Fração da corrente que passa pela sinapse em função da tensão do gate / Fraction of current through the synapse versus gate voltage"></svg>
+  <figcaption class="l-pt" lang="pt-BR">Quanto da corrente passa pela sinapse conforme a tensão do gate, na média dos três 2N7000. Linha cheia: entrada excitando. Tracejada: entrada inibindo. Abaixo de 2,3 V o peso não tem efeito; acima de 3,4 V quase tudo passa.</figcaption>
+  <figcaption class="l-en" lang="en">How much current gets through the synapse as a function of gate voltage, averaged over the three 2N7000s. Solid line: input exciting. Dashed: input inhibiting. Below 2.3 V the weight has no effect; above 3.4 V almost everything gets through.</figcaption>
+</figure>
+<div class="col tbl l-pt" lang="pt-BR"><table>
+  <tr><th>Medida</th><th>Valor</th></tr>
+  <tr><td>Constante de tempo de cada peso (1 MΩ × 1 µF)</td><td>1,06 a 1,11 s</td></tr>
+  <tr><td>Fuga dos pesos, com o circuito parado</td><td>0,13 a 0,27 mV/s</td></tr>
+  <tr><td>Ponto neutro das entradas (PWM de 10 bits)</td><td>310,5 de 1023</td></tr>
+  <tr><td>Taxa máxima de disparo</td><td>cerca de 3050 spikes/s</td></tr>
+  <tr><td>Tempo de resposta do neurônio perto do alvo</td><td>1,2 ms</td></tr>
+  <tr><td>Bias ideal, com pássaro e cano saturados</td><td>2,71 V, com 185 mV de folga</td></tr>
+  <tr><td>Jogo com pesos fixos, sem treino</td><td>39 canos/min, sem morrer</td></tr>
+  <tr><td>Aprendizado do zero, sem repor a carga</td><td>30 canos/min no 3º minuto, recorde de 105</td></tr>
+  <tr><td>Aprendizado do zero, repondo a carga que vaza</td><td>38 canos/min no 3º minuto, recorde de 197</td></tr>
+</table></div>
+<div class="col tbl l-en" lang="en"><table>
+  <tr><th>Measurement</th><th>Value</th></tr>
+  <tr><td>Time constant of each weight (1 MΩ × 1 µF)</td><td>1.06 to 1.11 s</td></tr>
+  <tr><td>Weight leakage, circuit idle</td><td>0.13 to 0.27 mV/s</td></tr>
+  <tr><td>Input neutral point (10-bit PWM)</td><td>310.5 of 1023</td></tr>
+  <tr><td>Maximum firing rate</td><td>about 3050 spikes/s</td></tr>
+  <tr><td>Neuron response time near the target</td><td>1.2 ms</td></tr>
+  <tr><td>Ideal bias, with bird and pipe saturated</td><td>2.71 V, with 185 mV of margin</td></tr>
+  <tr><td>Game with fixed weights, no training</td><td>39 pipes/min, no deaths</td></tr>
+  <tr><td>Learning from zero, no charge refresh</td><td>30 pipes/min in minute 3, best of 105</td></tr>
+  <tr><td>Learning from zero, refreshing leaked charge</td><td>38 pipes/min in minute 3, best of 197</td></tr>
+</table></div>
+<div class="col l-pt" lang="pt-BR"><p>Um jogo perfeito passa 40 canos por minuto. A fuga dos capacitores existe, mas custa pouco: se um peso escorrega, o pássaro acaba morrendo e a própria morte corrige o peso.</p></div>
+<div class="col l-en" lang="en"><p>A perfect game gets through 40 pipes per minute. The capacitors do leak, but it costs little: if a weight drifts, the bird eventually dies and that death corrects the weight.</p></div>
+
+<!-- ======================= MANUAL DE MONTAGEM ======================= -->
+<div class="col l-pt" lang="pt-BR">
+  <h2 class="part-title" id="montagem">Manual de montagem</h2>
+  <p class="lede">Tudo cabe em uma protoboard e sai de um kit comum de componentes. A única peça especial são os três capacitores de poliéster que guardam os pesos.</p>
+  <h3>Esquemático principal</h3>
+  <p>As três colunas da esquerda são idênticas, uma por sinapse. Etiquetas com o mesmo nome estão ligadas entre si, mesmo sem fio desenhado. Os marcadores laranja TP1 a TP7 são os pontos de medição do firmware de depuração, explicados no fim deste manual.</p>
+</div>
+<div class="col l-en" lang="en">
+  <h2 class="part-title" id="build">Build guide</h2>
+  <p class="lede">Everything fits on one breadboard and comes from a common component kit. The only special parts are the three polyester capacitors that store the weights.</p>
+  <h3>Main schematic</h3>
+  <p>The three columns on the left are identical, one per synapse. Labels with the same name are connected to each other even where no wire is drawn. The orange markers TP1 to TP7 are the measurement points for the debug firmware, explained at the end of this guide.</p>
+</div>
+<div class="sheet"><svg viewBox="0 0 1490 600" width="1490" role="img" aria-labelledby="tMain"><title id="tMain" data-en="Neuron schematic">Esquemático do neurônio</title><desc data-en="Three 2N7000 synapses sum their currents at the SUM node; the LM324 integrates, compares and fires.">Três sinapses com 2N7000 somam correntes no nó SOMA; LM324 integra, compara e dispara.</desc>
+<g transform="translate(40,0)">
+<g class="port"><rect x="84.4" y="38" width="131.2" height="20" rx="10"/><text x="150" y="52" text-anchor="middle" data-en="D9 · bird PWM">D9 · PWM pássaro</text></g>
+<polyline class="w" points="150,58 150,80"/>
+<polyline class="w" points="150,80 150,93.0"/>
+<polyline class="w" points="150,137.0 150,150"/>
+<rect class="part" x="143" y="93.0" width="14" height="44" rx="2"/>
+<text class="ref" x="136" y="112.0" text-anchor="end">RIP</text>
+<text class="val" x="136" y="127.0" text-anchor="end">10 kΩ</text>
+<polyline class="w" points="150,150 150,170"/>
+<circle class="dot" cx="150" cy="170" r="3.2"/>
+<polyline class="w" points="150,170 270,170"/>
+<circle class="dot" cx="200" cy="170" r="3.2"/>
+<polyline class="w" points="200,170 200,188.0"/>
+<polyline class="w" points="200,232.0 200,250"/>
+<rect class="part" x="193" y="188.0" width="14" height="44" rx="2"/>
+<text class="ref" x="214" y="207.0" text-anchor="start">RRP</text>
+<text class="val" x="214" y="222.0" text-anchor="start">1 kΩ</text>
+<g class="net"><rect x="177.6" y="250" width="44.8" height="20" rx="10"/><text x="200" y="264" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="270,170 270,197.0"/>
+<polyline class="w" points="270,205.0 270,232"/>
+<line class="plate" x1="258" y1="197.0" x2="282" y2="197.0"/>
+<path class="plate" d="M258,208.0 Q270,202.0 282,208.0" fill="none"/>
+<text class="pol" x="252" y="195.0" text-anchor="middle">+</text>
+<text class="ref" x="288" y="199.0" text-anchor="start">CFP</text>
+<text class="val" x="288" y="214.0" text-anchor="start">1 µF</text>
+<g class="gnd"><line x1="270" y1="232" x2="270" y2="240"/><line x1="259" y1="240" x2="281" y2="240"/><line x1="263" y1="244" x2="277" y2="244"/><line x1="267" y1="248" x2="273" y2="248"/></g>
+<polyline class="w" points="150,170 150,305"/>
+<line class="plate" x1="138" y1="300" x2="138" y2="311"/>
+<line class="plate" x1="138" y1="314" x2="138" y2="322"/>
+<line class="plate" x1="138" y1="325" x2="138" y2="336"/>
+<line class="plate" x1="131" y1="300" x2="131" y2="336"/>
+<polyline class="w" points="138,305 150,305"/>
+<polyline class="w" points="138,331 150,331"/>
+<polyline class="w" points="150,318 150,331"/>
+<path class="dio" d="M139,318 L147,314 L147,322 Z"/>
+<polyline class="w" points="147,318 150,318"/>
+<text class="pin" x="158" y="294" text-anchor="start">D</text>
+<text class="pin" x="158" y="348" text-anchor="start">S</text>
+<text class="pin" x="124" y="312" text-anchor="end">G</text>
+<text class="ref" x="160" y="322" text-anchor="start">MP</text>
+<text class="val" x="160" y="336" text-anchor="start">2N7000</text>
+<polyline class="w" points="150,331 150,420"/>
+<polyline class="w" points="131,318 90,318"/>
+<circle class="dot" cx="90" cy="318" r="3.2"/>
+<polyline class="w" points="90,200 90,237.0"/>
+<polyline class="w" points="90,281.0 90,318"/>
+<rect class="part" x="83" y="237.0" width="14" height="44" rx="2"/>
+<text class="ref" x="76" y="256.0" text-anchor="end">RWP</text>
+<text class="val" x="76" y="271.0" text-anchor="end">1 MΩ</text>
+<g class="wnet"><rect x="71.2" y="180" width="37.6" height="20" rx="10"/><text x="90" y="194" text-anchor="middle">W_P</text></g>
+<polyline class="w" points="90,318 90,341.0"/>
+<polyline class="w" points="90,349.0 90,372"/>
+<line class="plate" x1="78" y1="341.0" x2="102" y2="341.0"/>
+<line class="plate" x1="78" y1="349.0" x2="102" y2="349.0"/>
+<text class="ref" x="72" y="343.0" text-anchor="end">CWP</text>
+<text class="val" x="72" y="358.0" text-anchor="end" data-en="1 µF polyester">1 µF poliéster</text>
+<g class="gnd"><line x1="90" y1="372" x2="90" y2="380"/><line x1="79" y1="380" x2="101" y2="380"/><line x1="83" y1="384" x2="97" y2="384"/><line x1="87" y1="388" x2="93" y2="388"/></g>
+<g class="port"><rect x="308.4" y="38" width="203.20000000000002" height="20" rx="10"/><text x="410" y="52" text-anchor="middle" data-en="D10 · pipe PWM (inverted)">D10 · PWM cano (invertido)</text></g>
+<polyline class="w" points="410,58 410,80"/>
+<polyline class="w" points="410,80 410,93.0"/>
+<polyline class="w" points="410,137.0 410,150"/>
+<rect class="part" x="403" y="93.0" width="14" height="44" rx="2"/>
+<text class="ref" x="396" y="112.0" text-anchor="end">RIC</text>
+<text class="val" x="396" y="127.0" text-anchor="end">10 kΩ</text>
+<polyline class="w" points="410,150 410,170"/>
+<circle class="dot" cx="410" cy="170" r="3.2"/>
+<polyline class="w" points="410,170 530,170"/>
+<circle class="dot" cx="460" cy="170" r="3.2"/>
+<polyline class="w" points="460,170 460,188.0"/>
+<polyline class="w" points="460,232.0 460,250"/>
+<rect class="part" x="453" y="188.0" width="14" height="44" rx="2"/>
+<text class="ref" x="474" y="207.0" text-anchor="start">RRC</text>
+<text class="val" x="474" y="222.0" text-anchor="start">1 kΩ</text>
+<g class="net"><rect x="437.6" y="250" width="44.8" height="20" rx="10"/><text x="460" y="264" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="530,170 530,197.0"/>
+<polyline class="w" points="530,205.0 530,232"/>
+<line class="plate" x1="518" y1="197.0" x2="542" y2="197.0"/>
+<path class="plate" d="M518,208.0 Q530,202.0 542,208.0" fill="none"/>
+<text class="pol" x="512" y="195.0" text-anchor="middle">+</text>
+<text class="ref" x="548" y="199.0" text-anchor="start">CFC</text>
+<text class="val" x="548" y="214.0" text-anchor="start">1 µF</text>
+<g class="gnd"><line x1="530" y1="232" x2="530" y2="240"/><line x1="519" y1="240" x2="541" y2="240"/><line x1="523" y1="244" x2="537" y2="244"/><line x1="527" y1="248" x2="533" y2="248"/></g>
+<polyline class="w" points="410,170 410,305"/>
+<line class="plate" x1="398" y1="300" x2="398" y2="311"/>
+<line class="plate" x1="398" y1="314" x2="398" y2="322"/>
+<line class="plate" x1="398" y1="325" x2="398" y2="336"/>
+<line class="plate" x1="391" y1="300" x2="391" y2="336"/>
+<polyline class="w" points="398,305 410,305"/>
+<polyline class="w" points="398,331 410,331"/>
+<polyline class="w" points="410,318 410,331"/>
+<path class="dio" d="M399,318 L407,314 L407,322 Z"/>
+<polyline class="w" points="407,318 410,318"/>
+<text class="pin" x="418" y="294" text-anchor="start">D</text>
+<text class="pin" x="418" y="348" text-anchor="start">S</text>
+<text class="pin" x="384" y="312" text-anchor="end">G</text>
+<text class="ref" x="420" y="322" text-anchor="start">MC</text>
+<text class="val" x="420" y="336" text-anchor="start">2N7000</text>
+<polyline class="w" points="410,331 410,420"/>
+<circle class="dot" cx="410" cy="420" r="3.2"/>
+<polyline class="w" points="391,318 350,318"/>
+<circle class="dot" cx="350" cy="318" r="3.2"/>
+<polyline class="w" points="350,200 350,237.0"/>
+<polyline class="w" points="350,281.0 350,318"/>
+<rect class="part" x="343" y="237.0" width="14" height="44" rx="2"/>
+<text class="ref" x="336" y="256.0" text-anchor="end">RWC</text>
+<text class="val" x="336" y="271.0" text-anchor="end">1 MΩ</text>
+<g class="wnet"><rect x="331.2" y="180" width="37.6" height="20" rx="10"/><text x="350" y="194" text-anchor="middle">W_C</text></g>
+<polyline class="w" points="350,318 350,341.0"/>
+<polyline class="w" points="350,349.0 350,372"/>
+<line class="plate" x1="338" y1="341.0" x2="362" y2="341.0"/>
+<line class="plate" x1="338" y1="349.0" x2="362" y2="349.0"/>
+<text class="ref" x="332" y="343.0" text-anchor="end">CWC</text>
+<text class="val" x="332" y="358.0" text-anchor="end" data-en="1 µF polyester">1 µF poliéster</text>
+<g class="gnd"><line x1="350" y1="372" x2="350" y2="380"/><line x1="339" y1="380" x2="361" y2="380"/><line x1="343" y1="384" x2="357" y2="384"/><line x1="347" y1="388" x2="353" y2="388"/></g>
+<g class="port"><rect x="597.2" y="38" width="145.6" height="20" rx="10"/><text x="670" y="52" text-anchor="middle" data-en="D5 · bias PWM">D5 · PWM do bias</text></g>
+<polyline class="w" points="670,58 670,80"/>
+<polyline class="w" points="670,80 670,93.0"/>
+<polyline class="w" points="670,137.0 670,150"/>
+<rect class="part" x="663" y="93.0" width="14" height="44" rx="2"/>
+<text class="ref" x="656" y="112.0" text-anchor="end">RIB</text>
+<text class="val" x="656" y="127.0" text-anchor="end">10 kΩ</text>
+<polyline class="w" points="670,150 670,170"/>
+<circle class="dot" cx="670" cy="170" r="3.2"/>
+<polyline class="w" points="670,170 790,170"/>
+<circle class="dot" cx="720" cy="170" r="3.2"/>
+<polyline class="w" points="720,170 720,188.0"/>
+<polyline class="w" points="720,232.0 720,250"/>
+<rect class="part" x="713" y="188.0" width="14" height="44" rx="2"/>
+<text class="ref" x="734" y="207.0" text-anchor="start">RRB</text>
+<text class="val" x="734" y="222.0" text-anchor="start">1 kΩ</text>
+<g class="net"><rect x="697.6" y="250" width="44.8" height="20" rx="10"/><text x="720" y="264" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="790,170 790,197.0"/>
+<polyline class="w" points="790,205.0 790,232"/>
+<line class="plate" x1="778" y1="197.0" x2="802" y2="197.0"/>
+<path class="plate" d="M778,208.0 Q790,202.0 802,208.0" fill="none"/>
+<text class="pol" x="772" y="195.0" text-anchor="middle">+</text>
+<text class="ref" x="808" y="199.0" text-anchor="start">CFB</text>
+<text class="val" x="808" y="214.0" text-anchor="start">1 µF</text>
+<g class="gnd"><line x1="790" y1="232" x2="790" y2="240"/><line x1="779" y1="240" x2="801" y2="240"/><line x1="783" y1="244" x2="797" y2="244"/><line x1="787" y1="248" x2="793" y2="248"/></g>
+<polyline class="w" points="670,170 670,305"/>
+<line class="plate" x1="658" y1="300" x2="658" y2="311"/>
+<line class="plate" x1="658" y1="314" x2="658" y2="322"/>
+<line class="plate" x1="658" y1="325" x2="658" y2="336"/>
+<line class="plate" x1="651" y1="300" x2="651" y2="336"/>
+<polyline class="w" points="658,305 670,305"/>
+<polyline class="w" points="658,331 670,331"/>
+<polyline class="w" points="670,318 670,331"/>
+<path class="dio" d="M659,318 L667,314 L667,322 Z"/>
+<polyline class="w" points="667,318 670,318"/>
+<text class="pin" x="678" y="294" text-anchor="start">D</text>
+<text class="pin" x="678" y="348" text-anchor="start">S</text>
+<text class="pin" x="644" y="312" text-anchor="end">G</text>
+<text class="ref" x="680" y="322" text-anchor="start">MB</text>
+<text class="val" x="680" y="336" text-anchor="start">2N7000</text>
+<polyline class="w" points="670,331 670,420"/>
+<circle class="dot" cx="670" cy="420" r="3.2"/>
+<polyline class="w" points="651,318 610,318"/>
+<circle class="dot" cx="610" cy="318" r="3.2"/>
+<polyline class="w" points="610,200 610,237.0"/>
+<polyline class="w" points="610,281.0 610,318"/>
+<rect class="part" x="603" y="237.0" width="14" height="44" rx="2"/>
+<text class="ref" x="596" y="256.0" text-anchor="end">RWB</text>
+<text class="val" x="596" y="271.0" text-anchor="end">1 MΩ</text>
+<g class="wnet"><rect x="591.2" y="180" width="37.6" height="20" rx="10"/><text x="610" y="194" text-anchor="middle">W_B</text></g>
+<polyline class="w" points="610,318 610,341.0"/>
+<polyline class="w" points="610,349.0 610,372"/>
+<line class="plate" x1="598" y1="341.0" x2="622" y2="341.0"/>
+<line class="plate" x1="598" y1="349.0" x2="622" y2="349.0"/>
+<text class="ref" x="592" y="343.0" text-anchor="end">CWB</text>
+<text class="val" x="592" y="358.0" text-anchor="end" data-en="1 µF polyester">1 µF poliéster</text>
+<g class="gnd"><line x1="610" y1="372" x2="610" y2="380"/><line x1="599" y1="380" x2="621" y2="380"/><line x1="603" y1="384" x2="617" y2="384"/><line x1="607" y1="388" x2="613" y2="388"/></g>
+<polyline class="w" points="150,420 880,420"/>
+<circle class="dot" cx="840" cy="420" r="3.2"/>
+<text class="node" x="820" y="440" text-anchor="end" data-en="SUM">SOMA</text>
+<path class="amp" d="M880,400 L880,470 L950,435 Z"/>
+<text class="sgn" x="887" y="425" text-anchor="start">−</text>
+<text class="sgn" x="887" y="455" text-anchor="start">+</text>
+<text class="pin" x="876" y="416" text-anchor="end">6</text>
+<text class="pin" x="876" y="446" text-anchor="end">5</text>
+<text class="pin" x="954" y="429" text-anchor="start">7</text>
+<text class="ref" x="902" y="406" text-anchor="start">U1B</text>
+<polyline class="w" points="880,450 865,450 865,480"/>
+<g class="net"><rect x="842.6" y="480" width="44.8" height="20" rx="10"/><text x="865" y="494" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="950,435 990,435"/>
+<circle class="dot" cx="990" cy="435" r="3.2"/>
+<polyline class="w" points="840,420 840,300"/>
+<polyline class="w" points="990,435 990,300"/>
+<polyline class="w" points="840,300 906.0,300"/>
+<polyline class="w" points="924.0,300 990,300"/>
+<path class="dio" d="M906.0,291 L906.0,309 L924.0,300 Z"/><line class="plate" x1="924.0" y1="291" x2="924.0" y2="309"/>
+<text class="ref" x="915.0" y="284" text-anchor="middle">DCL <tspan class='val'>1N4007</tspan></text>
+<polyline class="w" points="840,342 893.0,342"/>
+<polyline class="w" points="937.0,342 990,342"/>
+<rect class="part" x="893.0" y="335" width="44" height="14" rx="2"/>
+<text class="ref" x="915.0" y="329" text-anchor="middle">RLK <tspan class='val'>7 MΩ (7 × 1 MΩ)</tspan></text>
+<polyline class="w" points="840,384 911.0,384"/>
+<polyline class="w" points="919.0,384 990,384"/>
+<line class="plate" x1="911.0" y1="372" x2="911.0" y2="396"/><line class="plate" x1="919.0" y1="372" x2="919.0" y2="396"/>
+<text class="ref" x="915.0" y="366" text-anchor="middle">CM <tspan class='val'>100 nF</tspan></text>
+<circle class="dot" cx="840" cy="342" r="3.2"/>
+<circle class="dot" cx="840" cy="384" r="3.2"/>
+<circle class="dot" cx="990" cy="342" r="3.2"/>
+<circle class="dot" cx="990" cy="384" r="3.2"/>
+<text class="node" x="996" y="425" text-anchor="start" data-en="MEMBRANE">MEMBRANA</text>
+<polyline class="w" points="990,435 1003.0,435"/>
+<polyline class="w" points="1047.0,435 1060,435"/>
+<rect class="part" x="1003.0" y="428" width="44" height="14" rx="2"/>
+<text class="ref" x="1025.0" y="459" text-anchor="middle">RH1 <tspan class='val'>1 kΩ</tspan></text>
+<polyline class="w" points="1060,435 1080,435"/>
+<circle class="dot" cx="1070" cy="435" r="3.2"/>
+<path class="amp" d="M1080,415 L1080,485 L1150,450 Z"/>
+<text class="sgn" x="1087" y="440" text-anchor="start">+</text>
+<text class="sgn" x="1087" y="470" text-anchor="start">−</text>
+<text class="pin" x="1076" y="431" text-anchor="end">10</text>
+<text class="pin" x="1076" y="461" text-anchor="end">9</text>
+<text class="pin" x="1154" y="444" text-anchor="start">8</text>
+<text class="ref" x="1102" y="421" text-anchor="start">U1C</text>
+<polyline class="w" points="1080,465 1065,465 1065,500"/>
+<g class="net"><rect x="1042.6" y="500" width="44.8" height="20" rx="10"/><text x="1065" y="514" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="1150,450 1190,450"/>
+<circle class="dot" cx="1190" cy="450" r="3.2"/>
+<polyline class="w" points="1070,435 1070,370"/>
+<polyline class="w" points="1070,370 1091.0,370"/>
+<polyline class="w" points="1099.0,370 1120,370"/>
+<line class="plate" x1="1091.0" y1="358" x2="1091.0" y2="382"/><line class="plate" x1="1099.0" y1="358" x2="1099.0" y2="382"/>
+<text class="ref" x="1095.0" y="352" text-anchor="middle">CPF <tspan class='val'>100 nF</tspan></text>
+<polyline class="w" points="1120,370 1133.0,370"/>
+<polyline class="w" points="1177.0,370 1190,370"/>
+<rect class="part" x="1133.0" y="363" width="44" height="14" rx="2"/>
+<text class="ref" x="1155.0" y="394" text-anchor="middle">RPF <tspan class='val'>2,2 kΩ</tspan></text>
+<polyline class="w" points="1190,370 1190,450"/>
+<text class="node" x="1196" y="472" text-anchor="start">SPIKE</text>
+<polyline class="w" points="1190,450 1204.0,450"/>
+<polyline class="w" points="1248.0,450 1262,450"/>
+<rect class="part" x="1204.0" y="443" width="44" height="14" rx="2"/>
+<text class="ref" x="1226.0" y="437" text-anchor="middle">RSP <tspan class='val'>1 kΩ</tspan></text>
+<g class="port"><rect x="1262" y="440" width="131.2" height="20" rx="10"/><text x="1327.6" y="454" text-anchor="middle" data-en="D7 · interrupt">D7 · interrupção</text></g>
+<polyline class="w" points="1190,450 1190,545"/>
+<polyline class="w" points="1190,545 1130,545"/>
+<polyline class="w" points="1070,545 1091.0,545"/>
+<polyline class="w" points="1109.0,545 1130,545"/>
+<path class="dio" d="M1109.0,536 L1109.0,554 L1091.0,545 Z"/><line class="plate" x1="1091.0" y1="536" x2="1091.0" y2="554"/>
+<text class="ref" x="1100.0" y="571" text-anchor="middle">DRS <tspan class='val'>1N4007</tspan></text>
+<polyline class="w" points="1070,545 1030,545"/>
+<polyline class="w" points="960,545 973.0,545"/>
+<polyline class="w" points="1017.0,545 1030,545"/>
+<rect class="part" x="973.0" y="538" width="44" height="14" rx="2"/>
+<text class="ref" x="995.0" y="569" text-anchor="middle">RRS <tspan class='val'>2,2 kΩ</tspan></text>
+<polyline class="w" points="960,545 840,545 840,420"/>
+<text class="note" x="900" y="585" text-anchor="start" data-en="reset: each spike discharges the membrane">reset: cada spike descarrega a membrana</text>
+<g class="tp"><line x1="150" y1="72" x2="188" y2="72"/><circle cx="150" cy="72" r="7"/><rect x="171.0" y="62" width="34" height="20" rx="10"/><text x="188" y="76" text-anchor="middle">TP5</text></g>
+<g class="tp"><line x1="150" y1="170" x2="178" y2="146"/><circle cx="150" cy="170" r="7"/><rect x="161.0" y="136" width="34" height="20" rx="10"/><text x="178" y="150" text-anchor="middle">TP6</text></g>
+<g class="tp"><line x1="90" y1="318" x2="52" y2="300"/><circle cx="90" cy="318" r="7"/><rect x="35.0" y="290" width="34" height="20" rx="10"/><text x="52" y="304" text-anchor="middle">TP7</text></g>
+<g class="tp"><line x1="410" y1="72" x2="448" y2="72"/><circle cx="410" cy="72" r="7"/><rect x="431.0" y="62" width="34" height="20" rx="10"/><text x="448" y="76" text-anchor="middle">TP5</text></g>
+<g class="tp"><line x1="410" y1="170" x2="438" y2="146"/><circle cx="410" cy="170" r="7"/><rect x="421.0" y="136" width="34" height="20" rx="10"/><text x="438" y="150" text-anchor="middle">TP6</text></g>
+<g class="tp"><line x1="350" y1="318" x2="312" y2="300"/><circle cx="350" cy="318" r="7"/><rect x="295.0" y="290" width="34" height="20" rx="10"/><text x="312" y="304" text-anchor="middle">TP7</text></g>
+<g class="tp"><line x1="670" y1="72" x2="708" y2="72"/><circle cx="670" cy="72" r="7"/><rect x="691.0" y="62" width="34" height="20" rx="10"/><text x="708" y="76" text-anchor="middle">TP5</text></g>
+<g class="tp"><line x1="670" y1="170" x2="698" y2="146"/><circle cx="670" cy="170" r="7"/><rect x="681.0" y="136" width="34" height="20" rx="10"/><text x="698" y="150" text-anchor="middle">TP6</text></g>
+<g class="tp"><line x1="610" y1="318" x2="572" y2="300"/><circle cx="610" cy="318" r="7"/><rect x="555.0" y="290" width="34" height="20" rx="10"/><text x="572" y="304" text-anchor="middle">TP7</text></g>
+<g class="tp"><line x1="840" y1="420" x2="800" y2="396"/><circle cx="840" cy="420" r="7"/><rect x="783.0" y="386" width="34" height="20" rx="10"/><text x="800" y="400" text-anchor="middle">TP2</text></g>
+<g class="tp"><line x1="990" y1="435" x2="972" y2="482"/><circle cx="990" cy="435" r="7"/><rect x="955.0" y="472" width="34" height="20" rx="10"/><text x="972" y="486" text-anchor="middle">TP3</text></g>
+<g class="tp"><line x1="1190" y1="450" x2="1236" y2="496"/><circle cx="1190" cy="450" r="7"/><rect x="1219.0" y="486" width="34" height="20" rx="10"/><text x="1236" y="500" text-anchor="middle">TP4</text></g>
+</g></svg></div>
+<div class="legend">
+  <span style="--c:var(--sig)" data-en="VREF, shared node (≈ 1.56 V)">VREF, nó compartilhado (≈ 1,56 V)</span>
+  <span style="--c:var(--w)" data-en="W_P, W_C, W_B: weight inputs, also wired to A2, A1, A0">W_P, W_C, W_B: entrada dos pesos, ligadas também ao A2, A1, A0</span>
+  <span style="--c:var(--pwr)" data-en="5V from the Arduino">5V do Arduino</span>
+  <span style="--c:var(--ink)" data-en="Arduino Leonardo pin">pino do Arduino Leonardo</span>
+  <span style="--c:var(--tp)" data-en="TP: measurement point">TP: ponto de medição</span>
+</div>
+
+<div class="col l-pt" lang="pt-BR">
+  <h3>Referência e alimentação</h3>
+  <p>Um único LM324 faz os quatro papéis: U1A gera o VREF, U1B integra, U1C compara e U1D fica sem uso, amarrado como seguidor para não oscilar.</p>
+</div>
+<div class="col l-en" lang="en">
+  <h3>Reference and power</h3>
+  <p>A single LM324 plays all four roles: U1A generates VREF, U1B integrates, U1C compares and U1D is unused, tied as a follower so it does not oscillate.</p>
+</div>
+<div class="sheet"><svg viewBox="0 0 640 300" width="640" role="img" aria-labelledby="tRef"><title id="tRef" data-en="Reference and power">Referência e alimentação</title><desc data-en="A 2.2 k and 1 k divider with follower U1A generates VREF; unused U1D is tied as a follower.">Divisor 2,2 k e 1 k com seguidor U1A gera VREF; U1D sem uso amarrada como seguidor.</desc>
+<g class="pwr"><rect x="74.8" y="20" width="30.4" height="20" rx="10"/><text x="90" y="34" text-anchor="middle">5V</text></g>
+<polyline class="w" points="90,40 90,60"/>
+<polyline class="w" points="90,60 90,78.0"/>
+<polyline class="w" points="90,122.0 90,140"/>
+<rect class="part" x="83" y="78.0" width="14" height="44" rx="2"/>
+<text class="ref" x="76" y="97.0" text-anchor="end">RT</text>
+<text class="val" x="76" y="112.0" text-anchor="end">2,2 kΩ</text>
+<circle class="dot" cx="90" cy="150" r="3.2"/>
+<polyline class="w" points="90,140 90,160"/>
+<polyline class="w" points="90,160 90,173.0"/>
+<polyline class="w" points="90,217.0 90,230"/>
+<rect class="part" x="83" y="173.0" width="14" height="44" rx="2"/>
+<text class="ref" x="76" y="192.0" text-anchor="end">RB</text>
+<text class="val" x="76" y="207.0" text-anchor="end">1 kΩ</text>
+<g class="gnd"><line x1="90" y1="230" x2="90" y2="238"/><line x1="79" y1="238" x2="101" y2="238"/><line x1="83" y1="242" x2="97" y2="242"/><line x1="87" y1="246" x2="93" y2="246"/></g>
+<polyline class="w" points="90,150 200,150"/>
+<path class="amp" d="M200,130 L200,200 L270,165 Z"/>
+<text class="sgn" x="207" y="155" text-anchor="start">+</text>
+<text class="sgn" x="207" y="185" text-anchor="start">−</text>
+<text class="pin" x="196" y="146" text-anchor="end">3</text>
+<text class="pin" x="196" y="176" text-anchor="end">2</text>
+<text class="pin" x="274" y="159" text-anchor="start">1</text>
+<text class="ref" x="222" y="136" text-anchor="start">U1A</text>
+<polyline class="w" points="270,165 300,165"/>
+<circle class="dot" cx="285" cy="165" r="3.2"/>
+<g class="net"><rect x="300" y="155" width="44.8" height="20" rx="10"/><text x="322.4" y="169" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="285,165 285,215 185,215 185,180 200,180"/>
+<g class="tp"><line x1="285" y1="165" x2="300" y2="120"/><circle cx="285" cy="165" r="7"/><rect x="283.0" y="110" width="34" height="20" rx="10"/><text x="300" y="124" text-anchor="middle">TP1</text></g>
+<path class="amp" d="M470,130 L470,200 L540,165 Z"/>
+<text class="sgn" x="477" y="155" text-anchor="start">+</text>
+<text class="sgn" x="477" y="185" text-anchor="start">−</text>
+<text class="pin" x="466" y="146" text-anchor="end">12</text>
+<text class="pin" x="466" y="176" text-anchor="end">13</text>
+<text class="pin" x="544" y="159" text-anchor="start">14</text>
+<text class="ref" x="492" y="136" text-anchor="start">U1D</text>
+<polyline class="w" points="470,150 445,150"/>
+<g class="net"><rect x="400.2" y="140" width="44.8" height="20" rx="10"/><text x="422.6" y="154" text-anchor="middle">VREF</text></g>
+<polyline class="w" points="540,165 560,165 560,215 455,215 455,180 470,180"/>
+<text class="note" x="470" y="240" text-anchor="start" data-en="unused channel">canal sem uso</text>
+<g class="pwr"><rect x="29.6" y="265" width="30.4" height="20" rx="10"/><text x="44.8" y="279" text-anchor="middle">5V</text></g>
+<polyline class="w" points="60,275 140,275"/>
+<text class="note" x="146" y="279" text-anchor="start" data-en="LM324 pin 4  ·  GND on pin 11  ·  100 nF between 4 and 11, close to the chip">LM324 pino 4  ·  GND no pino 11  ·  100 nF entre 4 e 11 colado no CI</text>
+</svg></div>
+
+<div class="col l-pt" lang="pt-BR">
+  <h3>Os pesos e o treino</h3>
+  <p>Cada peso W_P, W_C e W_B vai a um canal do CD4051. Quando o pássaro morre, o Arduino escolhe a sinapse (A e B), põe o pino de erro em 5 V ou 0 V e solta o INH pelo tempo exato do pulso. Fora disso o INH fica em 5 V e os capacitores ficam isolados. O resistor de 10 kΩ mantém o INH alto enquanto o Arduino reinicia, para nenhum peso ser apagado por acidente.</p>
+  <p>Os três gates também vão, por fios diretos, às entradas analógicas: W_P ao A2, W_C ao A1 e W_B ao A0. É assim que o Arduino lê cada peso antes de dosar o pulso, e é de onde vem o gráfico dos pesos.</p>
+</div>
+<div class="col l-en" lang="en">
+  <h3>Weights and training</h3>
+  <p>Each weight, W_P, W_C and W_B, goes to one CD4051 channel. When the bird dies, the Arduino selects the synapse (A and B), sets the error pin to 5 V or 0 V and releases INH for the exact length of the pulse. The rest of the time INH stays at 5 V and the capacitors are isolated. The 10 kΩ resistor keeps INH high while the Arduino resets, so no weight is erased by accident.</p>
+  <p>The three gates are also wired directly to the analog inputs: W_P to A2, W_C to A1 and W_B to A0. That is how the Arduino reads each weight before sizing the pulse, and where the weights chart comes from.</p>
+</div>
+<div class="sheet"><svg viewBox="0 0 760 360" width="760" role="img" aria-labelledby="tTrain"><title id="tTrain" data-en="Training with the CD4051">Treino com o CD4051</title><desc data-en="The Arduino selects the synapse through the CD4051 and injects charge into the weight capacitor through the 1 MΩ resistor.">O Arduino escolhe a sinapse pelo CD4051 e injeta carga no capacitor de peso pelo resistor de 1 MΩ.</desc>
+<rect class="chip" x="300" y="40" width="170" height="250" rx="6"/>
+<text class="ref" x="385.0" y="30" text-anchor="middle">U2 · CD4051</text>
+<text class="pinname" x="308" y="74" text-anchor="start">COM</text>
+<text class="pin" x="294" y="65" text-anchor="end">3</text>
+<polyline class="w" points="300,70 210,70"/>
+<g class="port"><rect x="129.2" y="60" width="80.8" height="20" rx="10"/><text x="169.6" y="74" text-anchor="middle" data-en="D4 · error">D4 · erro</text></g>
+<text class="pinname" x="308" y="119" text-anchor="start">A</text>
+<text class="pin" x="294" y="110" text-anchor="end">11</text>
+<polyline class="w" points="300,115 210,115"/>
+<g class="port"><rect x="172.4" y="105" width="37.6" height="20" rx="10"/><text x="191.2" y="119" text-anchor="middle">D12</text></g>
+<text class="pinname" x="308" y="164" text-anchor="start">B</text>
+<text class="pin" x="294" y="155" text-anchor="end">10</text>
+<polyline class="w" points="300,160 210,160"/>
+<g class="port"><rect x="172.4" y="150" width="37.6" height="20" rx="10"/><text x="191.2" y="164" text-anchor="middle">D11</text></g>
+<text class="pinname" x="308" y="209" text-anchor="start">C</text>
+<text class="pin" x="294" y="200" text-anchor="end">9</text>
+<polyline class="w" points="300,205 210,205"/>
+<polyline class="w" points="210,205 210,209"/>
+<g class="gnd"><line x1="210" y1="209" x2="210" y2="217"/><line x1="199" y1="217" x2="221" y2="217"/><line x1="203" y1="221" x2="217" y2="221"/><line x1="207" y1="225" x2="213" y2="225"/></g>
+<text class="pinname" x="308" y="254" text-anchor="start">INH</text>
+<text class="pin" x="294" y="245" text-anchor="end">6</text>
+<polyline class="w" points="300,250 210,250"/>
+<g class="port"><rect x="179.6" y="240" width="30.4" height="20" rx="10"/><text x="194.8" y="254" text-anchor="middle">D8</text></g>
+<circle class="dot" cx="260" cy="250" r="3.2"/>
+<polyline class="w" points="260,250 260,263.0"/>
+<polyline class="w" points="260,307.0 260,320"/>
+<rect class="part" x="253" y="263.0" width="14" height="44" rx="2"/>
+<text class="ref" x="246" y="282.0" text-anchor="end">RPU</text>
+<text class="val" x="246" y="297.0" text-anchor="end">10 kΩ</text>
+<g class="pwr"><rect x="244.8" y="320" width="30.4" height="20" rx="10"/><text x="260" y="334" text-anchor="middle">5V</text></g>
+<text class="pinname" x="462" y="94" text-anchor="end">X0</text>
+<text class="pin" x="476" y="85" text-anchor="start">13</text>
+<polyline class="w" points="470,90 560,90"/>
+<g class="wnet"><rect x="560" y="80" width="37.6" height="20" rx="10"/><text x="578.8" y="94" text-anchor="middle">W_P</text></g>
+<text class="pinname" x="462" y="144" text-anchor="end">X1</text>
+<text class="pin" x="476" y="135" text-anchor="start">14</text>
+<polyline class="w" points="470,140 560,140"/>
+<g class="wnet"><rect x="560" y="130" width="37.6" height="20" rx="10"/><text x="578.8" y="144" text-anchor="middle">W_C</text></g>
+<text class="pinname" x="462" y="194" text-anchor="end">X2</text>
+<text class="pin" x="476" y="185" text-anchor="start">15</text>
+<polyline class="w" points="470,190 560,190"/>
+<g class="wnet"><rect x="560" y="180" width="37.6" height="20" rx="10"/><text x="578.8" y="194" text-anchor="middle">W_B</text></g>
+<text class="pinname" x="462" y="244" text-anchor="end">VDD 16 → 5V</text>
+<text class="pinname" x="462" y="262" text-anchor="end">VSS 8, VEE 7 → GND</text>
+<text class="pinname" x="462" y="280" text-anchor="end" data-en="X3–X7 unused">X3–X7 livres</text>
+</svg></div>
+
+<div class="col l-pt" lang="pt-BR"><h3>Ligações do Arduino Leonardo</h3></div>
+<div class="col l-en" lang="en"><h3>Arduino Leonardo connections</h3></div>
+<div class="col tbl l-pt" lang="pt-BR"><table>
+  <tr><th>Pino</th><th>Vai para</th><th>Função</th></tr>
+  <tr><td>D9</td><td>RIP</td><td>PWM da altura do pássaro (Timer1, 15,6 kHz)</td></tr>
+  <tr><td>D10</td><td>RIC</td><td>PWM da altura do cano, invertida (Timer1)</td></tr>
+  <tr><td>D5</td><td>RIB</td><td>PWM fixo do bias (Timer3)</td></tr>
+  <tr><td>D7</td><td>RSP</td><td>Spike, entrada de interrupção</td></tr>
+  <tr><td>D4</td><td>CD4051 pino 3</td><td>Erro do treino: 5 V carrega, 0 V descarrega</td></tr>
+  <tr><td>D12, D11</td><td>CD4051 pinos 11 e 10</td><td>Escolhe a sinapse</td></tr>
+  <tr><td>D8</td><td>CD4051 pino 6</td><td>INH, em nível baixo só durante o pulso</td></tr>
+  <tr><td>A2, A1, A0</td><td>W_P, W_C, W_B</td><td>Leitura dos pesos</td></tr>
+  <tr><td>5V, GND</td><td>trilhas da protoboard</td><td>Alimentação de tudo</td></tr>
+</table></div>
+<div class="col tbl l-en" lang="en"><table>
+  <tr><th>Pin</th><th>Goes to</th><th>Role</th></tr>
+  <tr><td>D9</td><td>RIP</td><td>Bird height PWM (Timer1, 15.6 kHz)</td></tr>
+  <tr><td>D10</td><td>RIC</td><td>Pipe height PWM, inverted (Timer1)</td></tr>
+  <tr><td>D5</td><td>RIB</td><td>Fixed bias PWM (Timer3)</td></tr>
+  <tr><td>D7</td><td>RSP</td><td>Spike, interrupt input</td></tr>
+  <tr><td>D4</td><td>CD4051 pin 3</td><td>Training error: 5 V charges, 0 V discharges</td></tr>
+  <tr><td>D12, D11</td><td>CD4051 pins 11 and 10</td><td>Selects the synapse</td></tr>
+  <tr><td>D8</td><td>CD4051 pin 6</td><td>INH, low only during the pulse</td></tr>
+  <tr><td>A2, A1, A0</td><td>W_P, W_C, W_B</td><td>Weight readout</td></tr>
+  <tr><td>5V, GND</td><td>breadboard rails</td><td>Powers everything</td></tr>
+</table></div>
+<div class="col l-pt" lang="pt-BR"><p class="cap">Um duty de cerca de 30 % equivale a entrada zero (a tensão do VREF); abaixo disso a entrada excita e acima inibe. O ponto exato medido nesta montagem foi 310,5 de 1023, e o firmware usa esse valor.</p></div>
+<div class="col l-en" lang="en"><p class="cap">A duty cycle of about 30 % equals a zero input (the VREF voltage); below it the input excites and above it inhibits. The exact point measured on this build was 310.5 of 1023, and the firmware uses that value.</p></div>
+
+<div class="col l-pt" lang="pt-BR"><h3>Lista de componentes</h3></div>
+<div class="col l-en" lang="en"><h3>Parts list</h3></div>
+<div class="col tbl l-pt" lang="pt-BR"><table>
+  <tr><th>Componente</th><th>Qtd</th><th>Onde</th></tr>
+  <tr><td>LM324N</td><td>1</td><td>U1A a U1D</td></tr>
+  <tr><td>2N7000</td><td>3</td><td>MP, MC, MB (prefira os de limiar mais baixo)</td></tr>
+  <tr><td>CD4051</td><td>1</td><td>Chave do treino</td></tr>
+  <tr><td>1N4007</td><td>2</td><td>DCL, DRS</td></tr>
+  <tr><td>Resistor 10 kΩ</td><td>4</td><td>RIP, RIC, RIB, RPU</td></tr>
+  <tr><td>Resistor 1 kΩ</td><td>6</td><td>RRP, RRC, RRB, RB, RH1, RSP</td></tr>
+  <tr><td>Resistor 2,2 kΩ</td><td>3</td><td>RT, RPF, RRS</td></tr>
+  <tr><td>Resistor 1 MΩ</td><td>10</td><td>RWP, RWC, RWB e sete em série formando o RLK</td></tr>
+  <tr><td>Capacitor cerâmico 100 nF (104)</td><td>4</td><td>CM, CPF, desacoplamento do LM324 e do CD4051</td></tr>
+  <tr><td>Capacitor eletrolítico 1 µF</td><td>3</td><td>CFP, CFC, CFB, filtros do PWM</td></tr>
+  <tr class="buy"><td>Capacitor de poliéster 1 µF (105)</td><td>3</td><td>CWP, CWC, CWB: a memória dos pesos. Cerâmico e eletrolítico vazam demais.</td></tr>
+  <tr><td>Arduino Leonardo</td><td>1</td><td>Entradas, contagem de spikes, leitura dos pesos e treino</td></tr>
+</table></div>
+<div class="col tbl l-en" lang="en"><table>
+  <tr><th>Part</th><th>Qty</th><th>Where</th></tr>
+  <tr><td>LM324N</td><td>1</td><td>U1A to U1D</td></tr>
+  <tr><td>2N7000</td><td>3</td><td>MP, MC, MB (prefer the ones with the lowest threshold)</td></tr>
+  <tr><td>CD4051</td><td>1</td><td>Training switch</td></tr>
+  <tr><td>1N4007</td><td>2</td><td>DCL, DRS</td></tr>
+  <tr><td>10 kΩ resistor</td><td>4</td><td>RIP, RIC, RIB, RPU</td></tr>
+  <tr><td>1 kΩ resistor</td><td>6</td><td>RRP, RRC, RRB, RB, RH1, RSP</td></tr>
+  <tr><td>2.2 kΩ resistor</td><td>3</td><td>RT, RPF, RRS</td></tr>
+  <tr><td>1 MΩ resistor</td><td>10</td><td>RWP, RWC, RWB and seven in series forming RLK</td></tr>
+  <tr><td>100 nF ceramic capacitor (104)</td><td>4</td><td>CM, CPF, decoupling for the LM324 and the CD4051</td></tr>
+  <tr><td>1 µF electrolytic capacitor</td><td>3</td><td>CFP, CFC, CFB, PWM filters</td></tr>
+  <tr class="buy"><td>1 µF polyester capacitor (105)</td><td>3</td><td>CWP, CWC, CWB: the weight memory. Ceramic and electrolytic parts leak too much.</td></tr>
+  <tr><td>Arduino Leonardo</td><td>1</td><td>Inputs, spike counting, weight readout and training</td></tr>
+</table></div>
+
+<div class="col l-pt" lang="pt-BR">
+  <h3>Ordem de montagem</h3>
+  <ol>
+    <li><strong>Alimentação e VREF.</strong> LM324 com o chanfro à esquerda, pino 4 no 5V, pino 11 no GND e 100 nF entre eles. Monte RT, RB e U1A. O VREF deve medir perto de 1,56 V.</li>
+    <li><strong>U1D sem uso.</strong> Pino 12 no VREF, pino 13 ligado ao 14.</li>
+    <li><strong>Membrana.</strong> Monte U1B com CM, RLK e DCL (faixa do diodo do lado da saída, pino 7). Sem sinapses, a saída fica no VREF; se encostar em 0 V ou 3,5 V, revise as ligações.</li>
+    <li><strong>Comparador e reset.</strong> Monte U1C com RH1, CPF e RPF, depois DRS (faixa virada para o RRS) e RRS de volta ao nó SOMA.</li>
+    <li><strong>Sinapses.</strong> 2N7000 com a face plana para você: S, G, D da esquerda para a direita. No eletrolítico, a perna longa (+) vai no nó entre RI e RR.</li>
+    <li><strong>Treino.</strong> Monte o CD4051 com o RPU, ligue X0, X1 e X2 aos resistores de 1 MΩ dos pesos e os três gates ao A2, A1 e A0.</li>
+    <li><strong>Spike.</strong> Ligue o RSP ao D7.</li>
+    <li><strong>Check-up.</strong> Grave o <code>neuronio_bancada.ino</code> e rode o check-up completo em <code>neuronio-bancada.html</code>. Se algum teste falhar, use o firmware de depuração e os pontos de medição abaixo.</li>
+  </ol>
+</div>
+<div class="col l-en" lang="en">
+  <h3>Build order</h3>
+  <ol>
+    <li><strong>Power and VREF.</strong> LM324 with the notch to the left, pin 4 to 5V, pin 11 to GND and 100 nF between them. Build RT, RB and U1A. VREF should read close to 1.56 V.</li>
+    <li><strong>Unused U1D.</strong> Pin 12 to VREF, pin 13 tied to pin 14.</li>
+    <li><strong>Membrane.</strong> Build U1B with CM, RLK and DCL (diode stripe on the output side, pin 7). With no synapses, the output sits at VREF; if it sticks at 0 V or 3.5 V, check the wiring.</li>
+    <li><strong>Comparator and reset.</strong> Build U1C with RH1, CPF and RPF, then DRS (stripe toward RRS) and RRS back to the SUM node.</li>
+    <li><strong>Synapses.</strong> 2N7000 with the flat face toward you: S, G, D from left to right. On the electrolytic, the long leg (+) goes to the node between RI and RR.</li>
+    <li><strong>Training.</strong> Build the CD4051 with RPU, wire X0, X1 and X2 to the weights' 1 MΩ resistors and the three gates to A2, A1 and A0.</li>
+    <li><strong>Spike.</strong> Connect RSP to D7.</li>
+    <li><strong>Check-up.</strong> Flash <code>neuronio_bancada.ino</code> and run the full check-up in <code>neuronio-bancada.html</code>. If a test fails, use the debug firmware and the measurement points below.</li>
+  </ol>
+</div>
+
+<div class="col l-pt" lang="pt-BR">
+  <h3>Pontos de medição</h3>
+  <p>Com o <code>neuronio_debug.ino</code> gravado, ligue um jumper no A0, encoste a outra ponta no ponto TP indicado e envie o comando no Monitor Serial (115200, "Nova linha"). Cada resposta diz se está tudo certo e qual o próximo ponto. TP5, TP6 e TP7 existem nas três colunas: use <code>p</code> (pássaro), <code>c</code> (cano) ou <code>b</code> (bias) no comando. Durante a depuração, tire o fio permanente do gate que vai ao A0.</p>
+</div>
+<div class="col l-en" lang="en">
+  <h3>Measurement points</h3>
+  <p>With <code>neuronio_debug.ino</code> flashed, attach a jumper to A0, touch the other end to the TP point listed and send the command in the Serial Monitor (115200, "Newline"). Each reply says whether everything is fine and which point to check next. TP5, TP6 and TP7 exist in all three columns: add <code>p</code> (bird), <code>c</code> (pipe) or <code>b</code> (bias) to the command. While debugging, remove the permanent gate wire that goes to A0.</p>
+</div>
+<div class="col tbl l-pt" lang="pt-BR"><table>
+  <tr><th>Ponto</th><th>Onde encostar o jumper</th><th>Comando</th><th>Esperado</th></tr>
+  <tr><td>sem jumper</td><td>nenhum lugar</td><td><code>rapido</code></td><td>Spikes com alguma sinapse sozinha; nenhum quando inibido</td></tr>
+  <tr><td>TP1 · VREF</td><td>Pino 1 do LM324</td><td><code>vref</code></td><td>≈ 1,56 V</td></tr>
+  <tr><td>TP2 · SOMA</td><td>Pino 6 do LM324</td><td><code>soma</code></td><td>Igual ao VREF (terra virtual)</td></tr>
+  <tr><td>TP3 · MEMBRANA</td><td>Pino 7 do LM324</td><td><code>membrana</code></td><td>Excitada, sobe até o VREF e é resetada</td></tr>
+  <tr><td>TP4 · SPIKE</td><td>Pino 8 do LM324</td><td><code>spike</code></td><td>Pulsos acima de ~3 V, os mesmos contados no D7</td></tr>
+  <tr><td>TP5 · PWM</td><td>Ponta do resistor de 10 kΩ ligada ao D9, D10 ou D5</td><td><code>pwm p</code></td><td>Duty medido igual ao enviado</td></tr>
+  <tr><td>TP6 · sinapse</td><td>Encontro do 10 kΩ, do 1 kΩ, do + do capacitor de 1 µF e do dreno</td><td><code>filtro p</code></td><td>No VREF com duty neutro</td></tr>
+  <tr><td>TP7 · peso</td><td>Gate do 2N7000</td><td><code>peso p</code>, <code>treino p</code>, <code>curva p</code></td><td>Sobe e desce com os pulsos, seguindo a curva esperada</td></tr>
+</table></div>
+<div class="col tbl l-en" lang="en"><table>
+  <tr><th>Point</th><th>Where to touch the jumper</th><th>Command</th><th>Expected</th></tr>
+  <tr><td>no jumper</td><td>nowhere</td><td><code>rapido</code></td><td>Spikes with some synapse alone; none when inhibited</td></tr>
+  <tr><td>TP1 · VREF</td><td>LM324 pin 1</td><td><code>vref</code></td><td>≈ 1.56 V</td></tr>
+  <tr><td>TP2 · SUM</td><td>LM324 pin 6</td><td><code>soma</code></td><td>Same as VREF (virtual ground)</td></tr>
+  <tr><td>TP3 · MEMBRANE</td><td>LM324 pin 7</td><td><code>membrana</code></td><td>When excited, rises to VREF and resets</td></tr>
+  <tr><td>TP4 · SPIKE</td><td>LM324 pin 8</td><td><code>spike</code></td><td>Pulses above ~3 V, the same ones counted on D7</td></tr>
+  <tr><td>TP5 · PWM</td><td>End of the 10 kΩ resistor wired to D9, D10 or D5</td><td><code>pwm p</code></td><td>Measured duty matches the one sent</td></tr>
+  <tr><td>TP6 · synapse</td><td>Junction of the 10 kΩ, the 1 kΩ, the + of the 1 µF capacitor and the drain</td><td><code>filtro p</code></td><td>At VREF with a neutral duty</td></tr>
+  <tr><td>TP7 · weight</td><td>2N7000 gate</td><td><code>peso p</code>, <code>treino p</code>, <code>curva p</code></td><td>Rises and falls with the pulses, following the expected curve</td></tr>
+</table></div>
+<div class="col l-pt" lang="pt-BR"><p class="cap">Pinagem do LM324 com o chanfro à esquerda: a fileira de baixo vai de 1 a 7 da esquerda para a direita, a de cima de 8 a 14 da direita para a esquerda. Os comandos do firmware de depuração ficam em português nas duas versões da página.</p></div>
+<div class="col l-en" lang="en"><p class="cap">LM324 pinout with the notch to the left: the bottom row runs 1 to 7 from left to right, the top row 8 to 14 from right to left. The debug firmware commands are in Portuguese in both versions of this page.</p></div>
+
+<!-- ======================= COMO RODAR ======================= -->
+<div class="col l-pt" lang="pt-BR">
+  <h2 class="part-title" id="rodar">Como rodar</h2>
+  <ol>
+    <li>Monte o circuito pelo manual acima.</li>
+    <li>Grave o <code>neuronio_flappy.ino</code> no Arduino Leonardo e feche o Monitor Serial.</li>
+    <li>Abra esta página no Chrome ou no Edge, no computador, e clique em <strong>Conectar Arduino</strong>. A conexão usa WebSerial, que o Firefox e o celular não têm.</li>
+  </ol>
+  <p>Para manter a tela limpa, o resto fica no teclado:</p>
+</div>
+<div class="col l-en" lang="en">
+  <h2 class="part-title" id="run">How to run it</h2>
+  <ol>
+    <li>Build the circuit following the guide above.</li>
+    <li>Flash <code>neuronio_flappy.ino</code> to the Arduino Leonardo and close the Serial Monitor.</li>
+    <li>Open this page in Chrome or Edge on a computer and click <strong>Connect Arduino</strong>. The connection uses WebSerial, which Firefox and phones do not have.</li>
+  </ol>
+  <p>To keep the screen clean, everything else is on the keyboard:</p>
+</div>
+<div class="col tbl l-pt" lang="pt-BR"><table>
+  <tr><th>Tecla</th><th>O que faz</th></tr>
+  <tr><td><kbd>Z</kbd></td><td>Zera os três pesos (leva uns 10 s) e recomeça o aprendizado</td></tr>
+  <tr><td><kbd>T</kbd></td><td>Liga ou desliga o treino</td></tr>
+  <tr><td><kbd>R</kbd></td><td>Liga ou desliga o refresh, em que o Arduino repõe a carga que vaza</td></tr>
+  <tr><td><kbd>C</kbd></td><td>Baixa um CSV com cada vida: tempo, canos, causa da morte e pesos</td></tr>
+</table></div>
+<div class="col tbl l-en" lang="en"><table>
+  <tr><th>Key</th><th>What it does</th></tr>
+  <tr><td><kbd>Z</kbd></td><td>Resets all three weights (takes about 10 s) and starts learning over</td></tr>
+  <tr><td><kbd>T</kbd></td><td>Turns training on or off</td></tr>
+  <tr><td><kbd>R</kbd></td><td>Turns refresh on or off, where the Arduino tops up the charge that leaks away</td></tr>
+  <tr><td><kbd>C</kbd></td><td>Downloads a CSV with every life: time, pipes, cause of death and weights</td></tr>
+</table></div>
+<div class="col l-pt" lang="pt-BR">
+  <p>Sem o hardware, dá para ver o painel funcionando com um circuito simulado: <a href="?demo=1">abrir a simulação</a>. Ela usa a curva medida dos MOSFETs e a mesma regra de treino, e fica marcada como simulação na tela.</p>
+  <h3>Os três firmwares do repositório</h3>
+  <ul>
+    <li><code>neuronio_flappy.ino</code>: o jogo, com treino e leitura dos pesos. É o que roda no vídeo.</li>
+    <li><code>neuronio_bancada.ino</code>, com <code>neuronio-bancada.html</code>: o check-up automático do circuito e os testes de aprendizado.</li>
+    <li><code>neuronio_debug.ino</code>: a depuração ponto a ponto pelo Monitor Serial, com os marcadores TP.</li>
+  </ul>
+</div>
+<div class="col l-en" lang="en">
+  <p>Without the hardware, you can watch the dashboard run against a simulated circuit: <a href="?demo=1&amp;lang=en">open the simulation</a>. It uses the measured MOSFET curve and the same training rule, and is labeled as a simulation on screen.</p>
+  <h3>The three firmwares in the repository</h3>
+  <ul>
+    <li><code>neuronio_flappy.ino</code>: the game, with training and weight readout. This is what runs in the video.</li>
+    <li><code>neuronio_bancada.ino</code>, with <code>neuronio-bancada.html</code>: the automated circuit check-up and the learning tests.</li>
+    <li><code>neuronio_debug.ino</code>: point-by-point debugging over the Serial Monitor, using the TP markers.</li>
+  </ul>
+</div>
+
+<!-- ======================= ANALÓGICO ======================= -->
+<div class="col l-pt" lang="pt-BR">
+  <h2>O que é analógico e o que não é</h2>
+  <p>A decisão de bater asa é toda analógica: multiplicação pelo peso no MOSFET, soma no nó, integração e disparo nos amplificadores. A memória também: cada peso é carga em um capacitor.</p>
+  <p>O Arduino faz a ponte. Ele converte as alturas em PWM, conta os spikes, e na hora do treino lê o gate e escolhe a duração do pulso. O cálculo do passo de treino, portanto, é digital; a carga que guarda o resultado é analógica. No esquemático animado do painel, o filtro de cada entrada e o resistor de vazamento da membrana foram omitidos para o desenho caber.</p>
+</div>
+<div class="col l-en" lang="en">
+  <h2>What is analog and what is not</h2>
+  <p>The decision to flap is entirely analog: multiplication by the weight in the MOSFET, summing at the node, integration and firing in the op-amps. So is the memory: each weight is charge on a capacitor.</p>
+  <p>The Arduino is the bridge. It turns the heights into PWM, counts the spikes and, at training time, reads the gate and chooses the pulse length. The training step is therefore computed digitally; the charge that stores the result is analog. In the dashboard's animated schematic, each input's filter and the membrane's leak resistor are left out so the drawing fits.</p>
+</div>
+
+<footer>
+  <p class="l-pt" lang="pt-BR">Código, firmwares, esquemáticos e simulações: <a href="https://github.com/felipemarts/flappy">github.com/felipemarts/flappy</a></p>
+  <p class="l-en" lang="en">Code, firmware, schematics and simulations: <a href="https://github.com/felipemarts/flappy">github.com/felipemarts/flappy</a></p>
+</footer>
+</div>
+</main>
+
 <script>
-// ---------- parâmetros do jogo (os mesmos da simulação em Python) ----------
-const P = {
-  fps: 60, gravity: 2.7, vFlap: 0.70, gap: 0.22, birdR: 0.025,
-  pipePeriod: 1.5, pipeWidth: 0.25, gapMin: 0.25, gapMax: 0.75,
-  speed: 0.36,        // largura da tela por segundo (só visual)
-  birdX: 0.28
-};
-const DUTY_MAX = 0.62;
-
-// ---------- estado ----------
-let game, lives = [], best = 0, playTime = 0, life = 1;
-let mode = "idle";          // idle | serial | test
-let pendingFlap = false, deadUntil = 0, waitingAck = false, waitingProbe = false;
-let probes = [];            // {life, b, p, c, w}
-let spikeTimes = [];
-let port = null, writer = null;
+"use strict";
 const $ = id => document.getElementById(id);
+const COL = ["#FF8F70", "#6FE3B4", "#FFD166"], INK = "#DCEBFA", DIM = "#9DBAD6", DEEP = "#0C2B4A", SPIKE = "#FFF6D8";
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const QS = new URLSearchParams(location.search);
+const DEMO = QS.has("demo");
 
-function rand(a, b) { return a + Math.random() * (b - a); }
-function newGame() {
-  game = { y: 0.5, vy: 0, t: 0, score: 0, pipes: [{ t0: 1.5, c: rand(P.gapMin, P.gapMax) }], dead: 0 };
+// ====================== idioma ======================
+const I18N = {
+  pt: {
+    title: "Neurônio analógico que aprende a jogar Flappy Bird",
+    desc: "Um único neurônio feito com um LM324 e três MOSFETs 2N7000 aprende sozinho a jogar Flappy Bird. Painel ao vivo, esquemático animado, manual de montagem e código aberto.",
+    connect: "Conectar Arduino", connected: "Arduino conectado", simulation: "Simulação", simRunning: "Simulação rodando",
+    life: "vida", connectFirst: "Conecte o Arduino para começar", resetting: "Zerando os pesos",
+    names: ["pássaro", "cano", "bias"], inputs: ["altura do pássaro", "altura do cano", "bias"],
+    ofScreen: "% da tela", fixed: "entrada fixa", noEffect: "sem efeito", excites: "excita", inhibits: "inibe",
+    sumZero: "soma perto de zero", sumExc: "soma excita: dispara", sumInh: "soma inibe: quieto", flap: "bate asa",
+    pwm: ["PWM do pássaro", "PWM do cano", "PWM do bias"], toVref: "1 kΩ a VREF", open: "aberto", conducts: "conduz",
+    weight: "peso (1 µF)", train: "treino (D4)", trainNote: "o CD4051 liga cada peso a 5 V ou a 0 V", sum: "soma",
+    integ: "integrador", comp: "comparador", toD7: "vai ao D7: bate asa", reset: "reset: o spike descarrega a membrana",
+    scope: "membrana, em câmera lenta", threshold: "limiar",
+    band: "faixa em que o 2N7000 passa a conduzir", played: (m, s) => `${m} min ${s} s de jogo`,
+    hundred: n => `${n} canos numa vida só!`,
+    noSerial: "Este navegador não tem WebSerial. Use o Chrome ou o Edge, no computador.",
+    failed: m => "Não conectou: " + m, ok: "Conectado. Z zera os pesos, T liga e desliga o treino.", lost: "O Arduino desconectou.",
+    zeroing: "Zerando os três pesos. O aprendizado recomeça do zero.",
+    trainOn: "Treino ligado", trainOff: "Treino desligado: os pesos ficam como estão",
+    keepOn: "Refresh ligado: o Arduino repõe a carga que vaza", keepOff: "Refresh desligado",
+    excCurve: "excitando", inhCurve: "inibindo", gateV: "tensão do gate"
+  },
+  en: {
+    title: "An analog neuron that learns to play Flappy Bird",
+    desc: "A single neuron built from an LM324 and three 2N7000 MOSFETs teaches itself to play Flappy Bird. Live dashboard, animated schematic, build guide and open source code.",
+    connect: "Connect Arduino", connected: "Arduino connected", simulation: "Simulation", simRunning: "Simulation running",
+    life: "life", connectFirst: "Connect the Arduino to start", resetting: "Resetting the weights",
+    names: ["bird", "pipe", "bias"], inputs: ["bird height", "pipe height", "bias"],
+    ofScreen: "% of screen", fixed: "fixed input", noEffect: "no effect", excites: "excites", inhibits: "inhibits",
+    sumZero: "sum near zero", sumExc: "sum excites: fires", sumInh: "sum inhibits: quiet", flap: "flap",
+    pwm: ["bird PWM", "pipe PWM", "bias PWM"], toVref: "1 kΩ to VREF", open: "off", conducts: "on",
+    weight: "weight (1 µF)", train: "training (D4)", trainNote: "the CD4051 connects each weight to 5 V or 0 V", sum: "sum",
+    integ: "integrator", comp: "comparator", toD7: "to D7: flap", reset: "reset: the spike discharges the membrane",
+    scope: "membrane, slow motion", threshold: "threshold",
+    band: "range where the 2N7000 starts to conduct", played: (m, s) => `${m} min ${s} s of play`,
+    hundred: n => `${n} pipes in a single life!`,
+    noSerial: "This browser has no WebSerial. Use Chrome or Edge on a computer.",
+    failed: m => "Could not connect: " + m, ok: "Connected. Z resets the weights, T turns training on and off.", lost: "The Arduino disconnected.",
+    zeroing: "Resetting all three weights. Learning starts over.",
+    trainOn: "Training on", trainOff: "Training off: the weights stay where they are",
+    keepOn: "Refresh on: the Arduino tops up the charge that leaks", keepOff: "Refresh off",
+    excCurve: "exciting", inhCurve: "inhibiting", gateV: "gate voltage"
+  }
+};
+var LANG = "pt";
+const t = k => I18N[LANG][k];
+const fmt = (v, n = 2) => { const s = v.toFixed(n); return LANG === "pt" ? s.replace(".", ",") : s; };
+function pickLang() {
+  const q = QS.get("lang"); if (q === "en" || q === "pt") return q;
+  try { const s = localStorage.getItem("neuronio-lang"); if (s === "en" || s === "pt") return s; } catch (e) {}
+  return (navigator.language || "pt").toLowerCase().startsWith("pt") ? "pt" : "en";
 }
+function applyLang(l, save) {
+  LANG = l;
+  const h = document.documentElement; h.lang = l === "pt" ? "pt-BR" : "en"; h.dataset.lang = l;
+  document.querySelectorAll("[data-en]").forEach(el => {
+    if (el.dataset.pt === undefined) el.dataset.pt = el.textContent;
+    el.textContent = l === "en" ? el.dataset.en : el.dataset.pt;
+  });
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.set === l));
+  document.title = t("title");
+  const md = document.querySelector('meta[name="description"]'); if (md) md.content = t("desc");
+  updateBtn(); buildCircuit(); buildCurve();
+  if (save) {
+    try { localStorage.setItem("neuronio-lang", l); } catch (e) {}
+    const u = new URL(location.href); if (l === "en") u.searchParams.set("lang", "en"); else u.searchParams.delete("lang");
+    history.replaceState(null, "", u);
+  }
+}
+
+// Curva medida pela bancada: fração da corrente que passa × tensão do gate (média dos três 2N7000)
+const TV = [2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3.0, 3.1, 3.2, 3.4, 3.6, 3.9, 4.5];
+const TE = [0, .008, .025, .062, .127, .295, .504, .663, .762, .816, .854, .917, .929, .994, 1];
+const TI = [.008, .008, .008, .009, .028, .113, .298, .579, .779, .878, .923, .96, .972, .978, .979];
+function frac(v, exc) {
+  const T = exc ? TE : TI;
+  if (v <= TV[0]) return v < 2.1 ? 0 : T[0];
+  if (v >= 4.5) return T[T.length - 1];
+  let k = 1; while (TV[k] < v) k++;
+  return T[k - 1] + (v - TV[k - 1]) / (TV[k] - TV[k - 1]) * (T[k] - T[k - 1]);
+}
+const SPAN = 634, BIASC = 82;          // contagens de PWM: tela inteira e distância do bias ao neutro
+// corrente de cada sinapse em "contagens" (positivo = excita); o bias inibe
+function currents(yb, yg, w) {
+  const dev = [-SPAN * (yb - 0.5), SPAN * (yg - 0.5), -BIASC];
+  return dev.map((d, i) => d * frac(w[i], d > 0));
+}
+
+// ====================== estado ======================
+const P = { gravity: 2.7, vFlap: 0.70, gap: 0.22, birdR: 0.025, period: 1.5, width: 0.25, speed: 0.36, birdX: 0.28, gMin: 0.25, gMax: 0.75 };
+var mode = DEMO ? "demo" : "idle";
+var game, life = 1, lives = [], best = 0, playTime = 0, passes = [];
+var pendingFlap = false, deadUntil = 0, waitingAck = false, busyUntil = 0;
+var W = [0, 0, 0], wHist = [], lastWPush = -9;
+var inp = { yb: 0.5, yg: 0.5 }, cur = [0, 0, 0], netI = 0;
+var lastSpike = -9999, trainFlash = [null, null, null];
+var trainOn = true, keepOn = false, port = null, writer = null, sim = null;
+const rnd = (a, b) => a + Math.random() * (b - a);
+function newGame() { game = { y: 0.5, vy: 0, t: 0, score: 0, pipes: [{ t0: 1.5, c: rnd(P.gMin, P.gMax) }], dead: 0, trail: [] }; }
 newGame();
 
-// ---------- serial ----------
-if (!("serial" in navigator)) $("noSerial").hidden = false;
-
-async function connect() {
-  if (!("serial" in navigator)) return;
-  try {
-    port = await navigator.serial.requestPort();
-    await port.open({ baudRate: 115200 });
-  } catch (e) { log("Não conectou: " + e.message); return; }
-  const enc = new TextEncoderStream();
-  enc.readable.pipeTo(port.writable);
-  writer = enc.writable.getWriter();
-  mode = "serial";
-  $("status").textContent = "Arduino conectado";
-  $("status").className = "on";
-  log("Arduino conectado");
-  send("T " + ($("chkTrain").checked ? 1 : 0));
-  send("P " + $("numPulse").value);
-  readLoop();
-  restart();
+function toast(msg, ms = 2600) { const el = $("toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), ms); }
+function updateBtn() {
+  const b = $("btnConnect"), sb = $("btnSim");
+  b.textContent = mode === "serial" ? t("connected") : t("connect");
+  b.classList.toggle("on", mode === "serial");
+  sb.textContent = mode === "demo" ? t("simRunning") : t("simulation");
+  sb.classList.toggle("on", mode === "demo");
+  sb.hidden = mode === "serial";
+}
+function resetRun() { lives = []; passes = []; best = 0; playTime = 0; wHist = []; lastWPush = -9; W = [0, 0, 0]; busyUntil = 0; waitingAck = false; restart(); }
+function startSim() {
+  if (mode === "serial" || mode === "demo") return;
+  sim = new Sim(); mode = "demo"; $("badge").hidden = false;
+  resetRun(); sim.emitW(); updateBtn();
+}
+function stopSim() {
+  if (!sim) return;
+  clearInterval(sim.timer); sim = null; $("badge").hidden = true;
+  if (mode === "demo") mode = "idle";
+  resetRun(); updateBtn();
 }
 
-async function readLoop() {
-  const dec = new TextDecoderStream();
-  port.readable.pipeTo(dec.writable).catch(() => {});
-  const reader = dec.readable.getReader();
-  let buf = "";
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buf += value;
-      let i;
-      while ((i = buf.indexOf("\n")) >= 0) {
-        const line = buf.slice(0, i).trim();
-        buf = buf.slice(i + 1);
-        onLine(line);
-      }
-    }
-  } catch (e) { log("Leitura interrompida: " + e.message); }
-  mode = "idle";
-  $("status").textContent = "Desconectado";
-  $("status").className = "";
-}
-
+// ====================== comunicação ======================
+function send(s) { if (sim) sim.send(s); else if (writer) writer.write(s + "\n").catch(() => {}); }
 function onLine(line) {
-  if (line === "F") { pendingFlap = true; spike(); }
-  else if (line === "K") {
-    waitingAck = false;
-    if (game.dead && $("chkProbe").checked) { send("Q"); waitingProbe = true; }
-  }
-  else if (line.startsWith("Q ")) { onProbe(line.slice(2).split(" ").map(Number)); }
-  else if (line.startsWith("L ")) { log(line.slice(2)); }
-}
-
-function onProbe([b, p, c, w]) {
-  waitingProbe = false;
-  const pr = { life: lives.length, b, p, c, w };
-  probes.push(pr);
-  if (lives.length && !lives[lives.length - 1].probe) lives[lives.length - 1].probe = pr;
-  const max = Math.max(50, ...probes.map(q => Math.max(q.p, q.c, q.w, q.b)));
-  for (const [k, v] of [["P", p], ["C", c], ["W", w], ["B", b]]) {
-    $("p" + k).style.setProperty("--v", (v / max * 100).toFixed(0) + "%");
-    $("q" + k).textContent = v + " Hz";
-  }
-  const f = probes[0];
-  const d = (a, b) => (a - b >= 0 ? "+" : "") + (a - b);
-  $("probeNote").textContent = probes.length > 1
-    ? `Desde a primeira sonda: pássaro ${d(p, f.p)} Hz, cano ${d(c, f.c)} Hz, bias ${d(w, f.w)} Hz (${probes.length} sondas).`
-    : "Primeira sonda registrada.";
-  log(`Sonda: pássaro ${p} Hz, cano ${c} Hz, bias ${w} Hz, base ${b} Hz`);
-  drawProbeChart();
-}
-
-const pc = $("probeChart"), pcc = pc.getContext("2d");
-function drawProbeChart() {
-  const w = pc.width, h = pc.height, pad = 28;
-  pcc.clearRect(0, 0, w, h);
-  pcc.strokeStyle = "#24395A"; pcc.lineWidth = 1;
-  pcc.beginPath(); pcc.moveTo(pad, 6); pcc.lineTo(pad, h - pad); pcc.lineTo(w - 6, h - pad); pcc.stroke();
-  pcc.fillStyle = "#8DA2BE"; pcc.font = "12px Rubik, system-ui";
-  if (probes.length < 2) { pcc.fillText("A evolução dos pesos aparece aqui", pad + 10, h / 2); return; }
-  const max = Math.max(50, ...probes.map(q => Math.max(q.p, q.c, q.w, q.b)));
-  const n = probes.length;
-  const X = i => pad + i / (n - 1) * (w - pad - 10);
-  const Y = v => h - pad - v / max * (h - pad - 10);
-  pcc.textAlign = "right"; pcc.fillText(max + " Hz", pad + 30, 16);
-  pcc.textAlign = "left"; pcc.fillText("sonda 1", pad, h - 8); pcc.textAlign = "right"; pcc.fillText("sonda " + n, w - 6, h - 8);
-  for (const [k, col] of [["b", "#8DA2BE"], ["p", "#8FC7FF"], ["c", "#5FA8A0"], ["w", "#FFB547"]]) {
-    pcc.strokeStyle = col; pcc.lineWidth = 2; pcc.beginPath();
-    probes.forEach((q, i) => i ? pcc.lineTo(X(i), Y(q[k])) : pcc.moveTo(X(i), Y(q[k])));
-    pcc.stroke();
+  if (line === "F") { pendingFlap = true; lastSpike = performance.now(); }
+  else if (line === "K") { waitingAck = false; busyUntil = 0; }
+  else if (line[0] === "W") { const v = line.slice(2).split(" ").map(n => +n / 1000); if (v.length === 3 && !v.some(isNaN)) onWeights(v); }
+  else if (line[0] === "L") {
+    const m = line.match(/^L (passaro|cano|bias)\s+([+-]?\d+) mV/);
+    if (m) trainFlash[["passaro", "cano", "bias"].indexOf(m[1])] = { dv: +m[2], t: performance.now() };
   }
 }
-
-function send(s) { if (writer) writer.write(s + "\n").catch(() => {}); }
-
-function spike() {
-  const now = performance.now();
-  spikeTimes.push(now);
-  const c = $("cell");
-  c.classList.add("fire");
-  clearTimeout(spike.t);
-  spike.t = setTimeout(() => c.classList.remove("fire"), 70);
+function onWeights(v) {
+  W = v;
+  if (playTime - lastWPush >= 0.5 || wHist.length === 0) {
+    wHist.push([playTime, ...v]); lastWPush = playTime;
+    if (wHist.length > 3000) wHist = wHist.filter((_, i) => i % 2 === 0);
+  }
+}
+async function connect() {
+  if (mode === "serial") return;
+  if (!("serial" in navigator)) { toast(t("noSerial"), 6000); return; }
+  try { port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 }); }
+  catch (e) { toast(t("failed")(e.message), 5000); return; }
+  const enc = new TextEncoderStream(); enc.readable.pipeTo(port.writable).catch(() => {});
+  writer = enc.writable.getWriter();
+  stopSim(); mode = "serial"; resetRun(); updateBtn();
+  for (const c of ["T 1", "N 400", "A 1", "G 100", "E 0", "H 0"]) send(c);
+  readLoop(); restart(); toast(t("ok"));
+}
+async function readLoop() {
+  const dec = new TextDecoderStream(); port.readable.pipeTo(dec.writable).catch(() => {});
+  const rd = dec.readable.getReader(); let buf = "";
+  try {
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += value; let i;
+      while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (l) onLine(l); }
+    }
+  } catch (e) {}
+  mode = "idle"; writer = null; updateBtn(); toast(t("lost"), 5000);
 }
 
-// ---------- modo teste: neurônio de software simples, só para testar a página ----------
-const soft = { b: -0.30, cool: 0 };
-function softStep(yb, yg) {
-  if (soft.cool > 0) { soft.cool--; return false; }
-  if (yb < yg + soft.b) { soft.cool = 10; return true; }
-  return false;
+// Circuito simulado (só com ?demo=1): curva medida dos MOSFETs + a mesma regra de treino do firmware
+class Sim {
+  constructor() { this.w = [0, 0, 0]; this.q = 0; this.train = true; this.keep = false; this.timer = setInterval(() => this.emitW(), 1000); }
+  emitW() { onLine("W " + this.w.map(v => Math.round(v * 1000)).join(" ")); }
+  send(line) {
+    const a = line.split(" "), c = a[0];
+    if (c === "S") {
+      const n = currents(a[1] / 1000, a[2] / 1000, this.w).reduce((x, y) => x + y, 0);
+      this.q = Math.max(0, this.q + n * 22 / 60);
+      if (this.q >= 1) { this.q %= 1; onLine("F"); }
+      if (!this.keep) for (let i = 0; i < 3; i++) this.w[i] = Math.max(0, this.w[i] - 0.0002 / 60 * (this.w[i] / 2.5));
+    } else if (c === "D") {
+      const cause = +a[1], yb = a[2] / 1000, yg = a[3] / 1000, sc = Math.max(0.25, 1 / (1 + (+a[4] || 0)));
+      const x = [0.5 - yb, yg - 0.5, -0.5], out = [];
+      if (this.train) for (let i = 0; i < 3; i++) {
+        let d = 0.4 * cause * x[i];
+        if (i === 2) d *= sc; else if (d < 0) d *= 0.5 * sc;
+        const nv = Math.min(4.6, Math.max(0, this.w[i] + d)), dv = nv - this.w[i];
+        if (Math.abs(dv) < 0.002) continue;
+        this.w[i] = nv; out.push(`L ${["passaro", "cano", "bias"][i]} ${dv > 0 ? "+" : ""}${Math.round(dv * 1000)} mV`);
+      }
+      setTimeout(() => { out.forEach(onLine); this.emitW(); onLine("K"); }, 90);
+    } else if (c === "Z") { setTimeout(() => { this.w = [0, 0, 0]; this.q = 0; this.emitW(); onLine("K"); }, 900); }
+    else if (c === "T") this.train = a[1] === "1";
+    else if (c === "H") this.keep = a[1] === "1";
+  }
 }
-function softLearn(cause) { soft.b += 0.02 * cause; }
 
-// ---------- jogo ----------
+// ====================== jogo ======================
 function step(dt) {
-  const g = game;
-  const next = g.pipes[0];
-  const yb = Math.min(Math.max(g.y, 0), 1), yg = next.c;
-
-  // entradas do neurônio
-  if (mode === "serial") send(`S ${Math.round(yb * 1000)} ${Math.round(yg * 1000)}`);
-  if (mode === "test" && softStep(yb, yg)) { pendingFlap = true; spike(); }
-  setMeter("B", DUTY_MAX * yb); setMeter("G", DUTY_MAX * (1 - yg));
-
+  const g = game, yb = Math.min(1, Math.max(0, g.y)), yg = g.pipes[0].c;
+  inp = { yb, yg };
+  send(`S ${Math.round(yb * 1000)} ${Math.round(yg * 1000)}`);
   if (pendingFlap) { g.vy = P.vFlap; pendingFlap = false; }
-  g.vy -= P.gravity * dt;
-  g.y += g.vy * dt;
-  g.t += dt;
-  playTime += dt;
-
-  if (g.t > next.t0 + P.pipeWidth) { g.score++; g.pipes.shift(); }
-  while (g.pipes.length < 3) {
-    const last = g.pipes[g.pipes.length - 1];
-    g.pipes.push({ t0: last.t0 + P.pipePeriod, c: rand(P.gapMin, P.gapMax) });
+  g.vy -= P.gravity * dt; g.y += g.vy * dt; g.t += dt; playTime += dt;
+  g.trail.push([g.t, g.y]); if (g.trail.length > 26) g.trail.shift();
+  if (g.t > g.pipes[0].t0 + P.width) {
+    g.score++; passes.push(playTime); g.pipes.shift();
+    if (g.score % 100 === 0) celebrate(g.score);
   }
-
-  const p = g.pipes[0];
-  let cause = 0;
-  if (g.y < P.birdR) cause = 1;
-  else if (g.y > 1 - P.birdR) cause = -1;
-  else if (g.t >= p.t0 && g.t <= p.t0 + P.pipeWidth) {
-    if (g.y - P.birdR < p.c - P.gap / 2) cause = 1;
-    else if (g.y + P.birdR > p.c + P.gap / 2) cause = -1;
+  while (g.pipes.length < 4) { const l = g.pipes[g.pipes.length - 1]; g.pipes.push({ t0: l.t0 + P.period, c: rnd(P.gMin, P.gMax) }); }
+  const p = g.pipes[0]; let cause = 0;
+  if (g.y < P.birdR) cause = 1; else if (g.y > 1 - P.birdR) cause = -1;
+  else if (g.t >= p.t0 && g.t <= p.t0 + P.width) {
+    if (g.y - P.birdR < p.c - P.gap / 2) cause = 1; else if (g.y + P.birdR > p.c + P.gap / 2) cause = -1;
   }
-  if (cause) die(cause, yb, yg);
-}
-
-function die(cause, yb, yg) {
-  const g = game;
-  g.dead = cause;
-  lives.push({ life, t: playTime, score: g.score, cause });
-  best = Math.max(best, g.score);
-  log(`Vida ${life}: ${g.score} ${g.score === 1 ? "cano" : "canos"}, morreu ${cause > 0 ? "embaixo" : "em cima"}`);
-  if (mode === "serial") {
-    send(`D ${cause} ${Math.round(yb * 1000)} ${Math.round(yg * 1000)}`);
-    waitingAck = true;
+  if (cause) {
+    g.dead = cause; g.deadAt = performance.now();
+    lives.push({ life, t: playTime, score: g.score, cause, w: [...W] });
+    best = Math.max(best, g.score);
+    send(`D ${cause} ${Math.round(yb * 1000)} ${Math.round(yg * 1000)} ${g.score}`);
+    waitingAck = true; deadUntil = performance.now() + 420;
   }
-  if (mode === "test" && $("chkTrain").checked) softLearn(cause);
-  deadUntil = performance.now() + 450;
-  drawChart();
 }
+function restart() { life = lives.length + 1; newGame(); pendingFlap = false; }
 
-function restart() {
-  life = lives.length + 1;
-  newGame();
-  pendingFlap = false;
-}
-
-// ---------- desenho ----------
-const cv = $("game"), cx = cv.getContext("2d");
-const W = cv.width, H = cv.height, GROUND = 60, PH = H - GROUND;
-const yPx = y => PH - y * PH;
-
-function draw() {
-  const g = game;
-  const sky = cx.createLinearGradient(0, 0, 0, PH);
-  sky.addColorStop(0, "#1D3B63"); sky.addColorStop(1, "#3F6E9E");
-  cx.fillStyle = sky; cx.fillRect(0, 0, W, PH);
-
-  // canos
-  const pw = P.pipeWidth * P.speed * W;
+// ---------- desenho do jogo ----------
+const SKY = [];   // silhuetas de componentes ao fundo, repetidas
+(function () { let x = 0; while (x < 2400) { const k = Math.floor(Math.random() * 3), w = k === 1 ? rnd(70, 130) : rnd(26, 48); SKY.push({ x, k, w, h: k === 1 ? rnd(24, 40) : rnd(50, 130) }); x += w + rnd(18, 70); } })();
+const sparks = [];
+function fit(cv) { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return d; }
+function drawGame(now) {
+  const cv = $("game"), d = fit(cv), c = cv.getContext("2d"), Wd = cv.width, H = cv.height, g = game;
+  const GH = Math.round(H * 0.105), PH = H - GH, Y = v => PH - v * PH, u = PH / 600;
+  const shake = g.dead && !REDUCED ? Math.max(0, 1 - (now - g.deadAt) / 260) * 7 * d : 0;
+  c.save(); if (shake) c.translate(rnd(-shake, shake), rnd(-shake, shake));
+  const sky = c.createLinearGradient(0, 0, 0, PH); sky.addColorStop(0, "#174A7C"); sky.addColorStop(1, "#2A6BA3");
+  c.fillStyle = sky; c.fillRect(-20, -20, Wd + 40, PH + 20);
+  c.strokeStyle = "rgba(220,235,250,.06)"; c.lineWidth = 1;
+  const gs = 48 * u * 1.4, gx = (playTime * 14 * u) % gs;
+  c.beginPath(); for (let x = -gx; x < Wd; x += gs) { c.moveTo(x, 0); c.lineTo(x, PH); } for (let y = PH; y > 0; y -= gs) { c.moveTo(0, y); c.lineTo(Wd, y); } c.stroke();
+  const off = (playTime * 46 * u) % (2400 * u);
+  for (let rep = 0; rep < 2 + Math.ceil(Wd / (2400 * u)); rep++) for (const s of SKY) {
+    const x = s.x * u - off + rep * 2400 * u, w = s.w * u, h = s.h * u; if (x > Wd || x + w < 0) continue;
+    c.fillStyle = "rgba(12,43,74,.5)";
+    if (s.k === 0) { c.fillRect(x, PH - h, w, h); c.beginPath(); c.ellipse(x + w / 2, PH - h, w / 2, w * 0.2, 0, 0, 7); c.fill(); }
+    else if (s.k === 1) { c.fillRect(x, PH - h - 8 * u, w, h); for (let k = 0; k < 6; k++) c.fillRect(x + w * (0.1 + k * 0.155), PH - 8 * u, w * 0.05, 8 * u); }
+    else { c.fillRect(x + w * 0.42, PH - h, w * 0.16, h); c.beginPath(); c.ellipse(x + w / 2, PH - h, w * 0.5, w * 0.34, 0, 0, 7); c.fill(); }
+  }
+  const pw = P.width * P.speed * Wd, cap = 20 * u, bx = P.birdX * Wd;
   for (const p of g.pipes) {
-    const xl = P.birdX * W + (p.t0 - g.t) * P.speed * W;
-    if (xl > W || xl + pw < 0) continue;
-    const top = yPx(p.c + P.gap / 2), bot = yPx(p.c - P.gap / 2);
-    pipe(xl, 0, pw, top, true); pipe(xl, bot, pw, PH - bot, false);
-    if (p === g.pipes[0]) {                 // alvo que o neurônio enxerga
-      cx.setLineDash([6, 6]); cx.strokeStyle = "rgba(255,181,71,.55)"; cx.lineWidth = 2;
-      cx.beginPath(); cx.moveTo(P.birdX * W - 30, yPx(p.c)); cx.lineTo(xl + pw, yPx(p.c)); cx.stroke();
-      cx.setLineDash([]);
+    const x = bx + (p.t0 - g.t) * P.speed * Wd; if (x > Wd + 20 || x + pw < -20) continue;
+    const top = Y(p.c + P.gap / 2), bot = Y(p.c - P.gap / 2);
+    for (const [y0, h, capY] of [[0, top, top - cap], [bot, PH - bot, bot]]) {
+      const gr = c.createLinearGradient(x, 0, x + pw, 0); gr.addColorStop(0, "#8AF0C8"); gr.addColorStop(.55, "#6FE3B4"); gr.addColorStop(1, "#3FAE88");
+      c.fillStyle = gr; c.fillRect(x, y0, pw, h);
+      c.fillStyle = "rgba(255,255,255,.22)"; c.fillRect(x + pw * 0.12, y0, pw * 0.1, h);
+      c.fillStyle = "#57CDA0"; c.fillRect(x - 7 * u, capY, pw + 14 * u, cap);
+      c.strokeStyle = DEEP; c.lineWidth = 2 * d; c.strokeRect(x, y0, pw, h); c.strokeRect(x - 7 * u, capY, pw + 14 * u, cap);
+    }
+    if (p === g.pipes[0]) {
+      c.setLineDash([8 * d, 8 * d]); c.strokeStyle = "rgba(255,209,102,.75)"; c.lineWidth = 2 * d;
+      c.beginPath(); c.moveTo(bx - 34 * u, Y(p.c)); c.lineTo(x + pw, Y(p.c)); c.stroke(); c.setLineDash([]);
     }
   }
-
-  // chão
-  cx.fillStyle = "#2A3B52"; cx.fillRect(0, PH, W, GROUND);
-  cx.fillStyle = "#33496A";
-  const off = (g.t * P.speed * W) % 40;
-  for (let x = -off; x < W; x += 40) cx.fillRect(x, PH, 20, 6);
-
-  // pássaro: uma célula com faísca
-  const bx = P.birdX * W, by = yPx(g.y), r = P.birdR * PH * 1.15;
-  const fire = $("cell").classList.contains("fire");
-  cx.beginPath(); cx.arc(bx, by, r * (fire ? 2.4 : 1.8), 0, 7);
-  cx.fillStyle = fire ? "rgba(255,181,71,.35)" : "rgba(143,199,255,.15)"; cx.fill();
-  cx.beginPath(); cx.arc(bx, by, r, 0, 7);
-  cx.fillStyle = g.dead ? "#FF6B6B" : (fire ? "#FFB547" : "#CFE6FF"); cx.fill();
-  cx.lineWidth = 2; cx.strokeStyle = "#0F1B2D"; cx.stroke();
-  cx.strokeStyle = fire ? "#FFB547" : "#8FC7FF"; cx.lineWidth = 2.5;
-  for (const a of [-0.6, 0, 0.6]) {        // dendritos
-    cx.beginPath(); cx.moveTo(bx - r * Math.cos(a), by - r * Math.sin(a));
-    cx.lineTo(bx - r * 1.9 * Math.cos(a), by - r * 1.9 * Math.sin(a)); cx.stroke();
-  }
-  cx.beginPath(); cx.moveTo(bx + r, by); cx.lineTo(bx + r * 1.7, by); cx.stroke();  // axônio
-
+  // chão: uma tira de protoboard
+  c.fillStyle = "#E9EEF2"; c.fillRect(-20, PH, Wd + 40, GH + 20);
+  c.fillStyle = "#D9534F"; c.fillRect(-20, PH + GH * 0.12, Wd + 40, Math.max(2, GH * 0.035));
+  c.fillStyle = "#3D7BC4"; c.fillRect(-20, PH + GH * 0.86, Wd + 40, Math.max(2, GH * 0.035));
+  c.fillStyle = DEEP; c.fillRect(-20, PH, Wd + 40, 3 * d);
+  const hs = GH * 0.2, ho = (playTime * P.speed * Wd) % hs;
+  c.fillStyle = "#7C8A99";
+  for (let x = -ho; x < Wd; x += hs) for (const fy of [0.34, 0.54, 0.74]) c.fillRect(x, PH + GH * fy - hs * 0.14, hs * 0.28, hs * 0.28);
+  // rastro e pássaro (uma célula nervosa)
+  const by = Y(g.y), r = P.birdR * PH * 1.25, lit = now - lastSpike < 90;
+  for (const [tt, y] of g.trail) { const a = 1 - (g.t - tt) / 0.45; if (a <= 0) continue; c.beginPath(); c.arc(bx - (g.t - tt) * P.speed * Wd, Y(y), r * 0.34 * a, 0, 7); c.fillStyle = `rgba(255,143,112,${0.4 * a})`; c.fill(); }
+  if (lit && !g.dead && !REDUCED) { for (let k = 0; k < 2; k++) sparks.push({ x: bx, y: by + r, vx: rnd(-70, 70) * u, vy: rnd(40, 160) * u, t: now }); }
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i], a = 1 - (now - s.t) / 380; if (a <= 0) { sparks.splice(i, 1); continue; } const e = (now - s.t) / 1000; c.fillStyle = `rgba(255,246,216,${a})`; c.fillRect(s.x + s.vx * e, s.y + s.vy * e, 3 * d, 3 * d); }
+  const tilt = Math.max(-0.6, Math.min(0.5, -g.vy * 0.7));
+  c.save(); c.translate(bx, by); c.rotate(tilt);
+  if (lit) { c.beginPath(); c.arc(0, 0, r * 2.3, 0, 7); c.fillStyle = "rgba(255,246,216,.28)"; c.fill(); }
+  c.strokeStyle = lit ? SPIKE : "#FFB8A3"; c.lineWidth = 3 * d; c.lineCap = "round";
+  for (const a of [2.3, 2.9, 3.5, 4.1]) { c.beginPath(); c.moveTo(Math.cos(a) * r, Math.sin(a) * r); c.quadraticCurveTo(Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.6 + Math.sin(now / 120 + a) * r * 0.2, Math.cos(a + 0.18) * r * 2.05, Math.sin(a + 0.18) * r * 2.05); c.stroke(); }
+  c.beginPath(); c.moveTo(r, 0); c.lineTo(r * 1.9, 0); c.stroke();
+  c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = g.dead ? "#C9D6E2" : lit ? SPIKE : "#FF8F70"; c.fill(); c.lineWidth = 2.5 * d; c.strokeStyle = DEEP; c.stroke();
+  c.beginPath(); c.arc(r * 0.18, -r * 0.12, r * 0.42, 0, 7); c.fillStyle = g.dead ? "#9FB0C0" : "#C2452A"; c.fill();
+  c.beginPath(); c.arc(r * 0.3, -r * 0.24, r * 0.13, 0, 7); c.fillStyle = "#fff"; c.fill();
+  c.restore();
   // placar
-  cx.fillStyle = "#E8EEF6"; cx.font = "700 56px Rubik, system-ui"; cx.textAlign = "center";
-  cx.fillText(g.score, W / 2, 76);
-  cx.font = "500 18px Rubik, system-ui"; cx.fillStyle = "#8DA2BE";
-  cx.fillText(`vida ${life}`, W / 2, 104);
-  if (mode === "idle") {
-    cx.fillStyle = "rgba(15,27,45,.75)"; cx.fillRect(0, PH / 2 - 50, W, 100);
-    cx.fillStyle = "#E8EEF6"; cx.font = "500 22px Rubik, system-ui";
-    cx.fillText("Conecte o Arduino ou use o modo teste", W / 2, PH / 2 + 8);
+  c.textAlign = "center"; c.fillStyle = "rgba(12,43,74,.45)"; c.font = `700 ${Math.round(96 * u)}px "Barlow Condensed", sans-serif`; c.fillText(g.score, Wd / 2 + 3 * d, 104 * u + 3 * d);
+  c.fillStyle = "#fff"; c.fillText(g.score, Wd / 2, 104 * u);
+  c.font = `600 ${Math.round(24 * u)}px "Barlow Condensed", sans-serif`; c.fillStyle = "rgba(220,235,250,.85)"; c.fillText(t("life") + " " + life, Wd / 2, 136 * u);
+  let msg = "";
+  if (mode === "idle") msg = t("connectFirst");
+  else if (busyUntil > now) msg = t("resetting");
+  if (msg) { c.fillStyle = "rgba(12,43,74,.78)"; c.fillRect(0, PH * 0.42, Wd, 84 * u); c.fillStyle = "#fff"; c.font = `600 ${Math.round(34 * u)}px "Barlow Condensed", sans-serif`; c.fillText(msg, Wd / 2, PH * 0.42 + 54 * u); }
+  c.restore();
+}
+
+// ====================== rede neural ======================
+const pulses = [[], [], []], axon = [];
+var spawn = [0, 0, 0], somaGlow = 0, outGlow = 0, lastAx = 0;
+function drawNet(now, dt) {
+  const cv = $("net"); fit(cv);
+  const c = cv.getContext("2d"), Wd = cv.width, H = cv.height, u = Math.min(Wd / 760, H / 300);
+  c.clearRect(0, 0, Wd, H);
+  const xin = Wd * 0.27, xs = Wd * 0.66, xo = Wd * 0.91, ys = H * 0.56, ry = [H * 0.27, H * 0.56, H * 0.85];
+  const vals = [inp.yb, inp.yg, 1], lab = t("inputs");
+  c.lineCap = "round";
+  if (now - lastSpike < 40 && now - lastAx > 45) { axon.push(now); lastAx = now; somaGlow = 1; }
+  for (let i = 0; i < 3; i++) {
+    const f = frac(W[i], cur[i] > 0), y = ry[i], cx1 = xin + (xs - xin) * 0.5;
+    const pt = q => { const a = 1 - q; return [a * a * a * xin + 3 * a * a * q * cx1 + 3 * a * q * q * cx1 + q * q * q * xs, a * a * a * y + 3 * a * a * q * y + 3 * a * q * q * ys + q * q * q * ys]; };
+    c.beginPath(); c.moveTo(xin, y); c.bezierCurveTo(cx1, y, cx1, ys, xs, ys);
+    c.strokeStyle = COL[i]; c.globalAlpha = 0.16 + 0.6 * f; c.lineWidth = (1.5 + 9 * f) * u; c.stroke(); c.globalAlpha = 1;
+    // pulsos: cheio = excita, anel = inibe
+    spawn[i] += Math.min(26, Math.abs(cur[i]) / 9) * dt;
+    while (spawn[i] >= 1) { spawn[i] -= 1; if (!REDUCED) pulses[i].push({ t: 0, exc: cur[i] > 0 }); }
+    for (let k = pulses[i].length - 1; k >= 0; k--) {
+      const p = pulses[i][k]; p.t += dt * 1.5; if (p.t >= 1) { pulses[i].splice(k, 1); continue; }
+      const [x, yy] = pt(p.t); c.beginPath(); c.arc(x, yy, 4.6 * u, 0, 7);
+      if (p.exc) { c.fillStyle = COL[i]; c.fill(); } else { c.strokeStyle = COL[i]; c.lineWidth = 2 * u; c.stroke(); }
+    }
+    c.beginPath(); c.arc(xin, y, 17 * u, 0, 7); c.fillStyle = DEEP; c.fill(); c.strokeStyle = COL[i]; c.lineWidth = 2.5 * u; c.stroke();
+    if (i < 2) { c.beginPath(); c.moveTo(xin, y); c.arc(xin, y, 17 * u, -Math.PI / 2, -Math.PI / 2 + vals[i] * 2 * Math.PI); c.closePath(); c.fillStyle = COL[i]; c.globalAlpha = .85; c.fill(); c.globalAlpha = 1; }
+    else { c.fillStyle = COL[i]; c.font = `600 ${17 * u}px "Barlow Condensed", sans-serif`; c.textAlign = "center"; c.fillText("1", xin, y + 6 * u); }
+    c.textAlign = "right"; c.fillStyle = INK; c.font = `600 ${17 * u}px "Barlow Condensed", sans-serif`; c.fillText(lab[i], xin - 26 * u, y - 1 * u);
+    c.fillStyle = DIM; c.font = `500 ${15 * u}px "Barlow Condensed", sans-serif`; c.fillText(i < 2 ? Math.round(vals[i] * 100) + " " + t("ofScreen") : t("fixed"), xin - 26 * u, y + 17 * u);
+    const lx = xin + 30 * u, ly = y + (i === 2 ? 24 : -14) * u, vt = fmt(W[i]) + " V";
+    c.textAlign = "left"; c.fillStyle = COL[i]; c.font = `600 ${17 * u}px "Barlow Condensed", sans-serif`; c.fillText(vt, lx, ly);
+    const tw = c.measureText(vt).width;
+    c.fillStyle = DIM; c.font = `500 ${15 * u}px "Barlow Condensed", sans-serif`;
+    c.fillText(Math.abs(cur[i]) < 2 ? t("noEffect") : cur[i] > 0 ? t("excites") : t("inhibits"), lx + tw + 10 * u, ly);
+  }
+  c.beginPath(); c.moveTo(xs, ys); c.lineTo(xo, ys); c.strokeStyle = INK; c.globalAlpha = .5; c.lineWidth = 3 * u; c.stroke(); c.globalAlpha = 1;
+  for (let k = axon.length - 1; k >= 0; k--) { const q = (now - axon[k]) / 240; if (q >= 1) { axon.splice(k, 1); outGlow = 1; continue; } c.beginPath(); c.arc(xs + (xo - xs) * q, ys, 6 * u, 0, 7); c.fillStyle = SPIKE; c.fill(); }
+  somaGlow = Math.max(0, somaGlow - dt * 5); outGlow = Math.max(0, outGlow - dt * 4);
+  const R = 34 * u;
+  if (somaGlow > 0) { c.beginPath(); c.arc(xs, ys, R * (1.25 + 0.5 * (1 - somaGlow)), 0, 7); c.fillStyle = `rgba(255,246,216,${0.3 * somaGlow})`; c.fill(); }
+  c.beginPath(); c.arc(xs, ys, R, 0, 7); c.fillStyle = somaGlow > 0.4 ? SPIKE : DEEP; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5 * u; c.stroke();
+  c.fillStyle = somaGlow > 0.4 ? DEEP : INK; c.textAlign = "center"; c.font = `600 ${30 * u}px "Barlow Condensed", sans-serif`; c.fillText("Σ", xs, ys + 10 * u);
+  c.fillStyle = DIM; c.font = `500 ${15 * u}px "Barlow Condensed", sans-serif`;
+  c.fillText(Math.abs(netI) < 2 ? t("sumZero") : netI > 0 ? t("sumExc") : t("sumInh"), xs, ys + R + 20 * u);
+  c.beginPath(); c.arc(xo, ys, 15 * u, 0, 7); c.fillStyle = outGlow > 0.3 ? SPIKE : DEEP; c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5 * u; c.stroke();
+  c.fillStyle = outGlow > 0.3 ? SPIKE : INK; c.font = `600 ${17 * u}px "Barlow Condensed", sans-serif`; c.fillText(t("flap"), xo, ys - 26 * u);
+}
+
+// ====================== esquemático animado ======================
+const CIR = { rows: [80, 230, 380], offs: [0, 0, 0], busOff: 0, vm: 0, scope: [], marks: [] };
+function buildCircuit() {
+  const s = [], pin = ["D9", "D10", "D5"], nm = t("pwm");
+  const res = (x, y, w, txt, below) => `<rect class="part" x="${x}" y="${y - 8}" width="${w}" height="16" rx="2"/><text x="${x + w / 2}" y="${below ? y + 25 : y - 14}" text-anchor="middle">${txt}</text>`;
+  CIR.rows.forEach((y, i) => {
+    s.push(`<text class="big" x="16" y="${y - 30}" style="fill:${COL[i]}">${nm[i]}</text><text x="16" y="${y + 30}">${pin[i]}</text>`);
+    s.push(`<rect x="16" y="${y - 20}" width="104" height="10" fill="none" stroke="${COL[i]}" stroke-width="1.4"/><rect id="duty${i}" x="16" y="${y - 20}" width="52" height="10" fill="${COL[i]}"/><line x1="68" y1="${y - 24}" x2="68" y2="${y - 6}" stroke="${INK}" stroke-width="1.2" opacity=".7"/>`);
+    s.push(`<path class="wire" d="M16 ${y}H150M214 ${y}H356M424 ${y}H520"/>`);
+    s.push(`<path id="flow${i}" class="flow" stroke="${COL[i]}" d="M124 ${y}H520"/>`);
+    s.push(res(150, y, 64, "10 kΩ"));
+    s.push(`<circle cx="262" cy="${y}" r="3.4" fill="${INK}"/><path class="wire" d="M262 ${y}V${y + 22}"/><rect class="part" x="254" y="${y + 22}" width="16" height="26" rx="2"/><text x="278" y="${y + 36}">${t("toVref")}</text>`);
+    s.push(`<line id="chan${i}" x1="356" y1="${y}" x2="424" y2="${y}" stroke="${COL[i]}" stroke-width="7" stroke-linecap="butt"/><line x1="362" y1="${y + 14}" x2="418" y2="${y + 14}" stroke="${INK}" stroke-width="3"/><text x="390" y="${y - 14}" text-anchor="middle">2N7000</text><text id="st${i}" x="440" y="${y - 14}">${t("open")}</text>`);
+    s.push(`<path class="wire" d="M390 ${y + 14}V${y + 44}"/>`);
+    s.push(`<rect class="part" x="368" y="${y + 44}" width="44" height="52"/><rect id="tank${i}" x="369" y="${y + 95}" width="42" height="0" fill="${COL[i]}"/><text class="big" id="tv${i}" x="422" y="${y + 68}" style="fill:${COL[i]}">${fmt(0)} V</text><text x="422" y="${y + 86}">${t("weight")}</text>`);
+    s.push(`<path class="wire" d="M368 ${y + 72}H330M266 ${y + 72}H232"/>` + res(266, y + 72, 64, "1 MΩ", true));
+    s.push(`<circle cx="232" cy="${y + 72}" r="3" fill="${INK}"/><circle cx="200" cy="${y + 72}" r="3" fill="${INK}"/><line id="sw${i}" x1="200" y1="${y + 72}" x2="230" y2="${y + 58}" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/><path class="wire" d="M200 ${y + 72}H176"/>`);
+    s.push(`<path id="tr${i}" class="flow" stroke="${SPIKE}" d="M176 ${y + 72}H368" opacity="0"/><text class="big" id="dv${i}" x="166" y="${y + 66}" text-anchor="end" style="fill:${SPIKE}" opacity="0"></text>`);
+  });
+  s.push(`<path class="wire" d="M176 152V532"/><text x="16" y="537">${t("train")}</text><path class="wire" d="M${LANG === "pt" ? 96 : 104} 532H176"/><text x="190" y="537">${t("trainNote")}</text>`);
+  s.push(`<path class="wire" d="M520 80V380"/><path id="bus" class="flow" stroke="${INK}" d="M520 230H560"/><circle cx="520" cy="230" r="4.5" fill="${INK}"/><text class="big" x="510" y="254" text-anchor="end">${t("sum")}</text>`);
+  s.push(`<path class="wire" d="M520 230H540V215H560M540 215V166H584M600 166H650V230H630"/><line x1="584" y1="154" x2="584" y2="178" stroke="${INK}" stroke-width="2.4"/><line x1="600" y1="154" x2="600" y2="178" stroke="${INK}" stroke-width="2.4"/><text x="576" y="160" text-anchor="end">100 nF</text>`);
+  s.push(`<path class="part" d="M560 195V265L630 230Z"/><text x="566" y="220">−</text><text x="566" y="252">+</text><text x="595" y="290" text-anchor="middle">${t("integ")}</text>`);
+  s.push(`<path class="wire" d="M650 230V215H710"/><path class="part" d="M710 195V265L780 230Z"/><text x="716" y="220">+</text><text x="716" y="252">−</text><text x="745" y="290" text-anchor="middle">${t("comp")}</text>`);
+  s.push(`<path class="wire" d="M780 230H944"/><circle id="spk" cx="780" cy="230" r="7" fill="${SPIKE}" opacity="0"/><text class="big" x="944" y="212" text-anchor="end">spike</text><text x="944" y="252" text-anchor="end">${t("toD7")}</text>`);
+  s.push(`<path class="wire" d="M820 230V336H716M690 336H520"/><path id="rst" class="flow" stroke="${SPIKE}" d="M820 230V336H520" opacity="0"/><path d="M716 326V346L694 336Z" fill="${INK}"/><line x1="692" y1="326" x2="692" y2="346" stroke="${INK}" stroke-width="2.4"/><circle cx="520" cy="336" r="3.4" fill="${INK}"/><text x="705" y="364" text-anchor="middle">${t("reset")}</text>`);
+  s.push(`<rect class="part" x="560" y="36" width="384" height="96"/><text x="568" y="28">${t("scope")}</text><line x1="560" y1="62" x2="944" y2="62" stroke="${INK}" stroke-width="1" stroke-dasharray="3 5" opacity=".5"/><text x="568" y="56">${t("threshold")}</text><polyline id="scope" fill="none" stroke="${SPIKE}" stroke-width="2.2" stroke-linejoin="round"/><g id="marks"></g>`);
+  $("circ").innerHTML = s.join("");
+}
+function drawCircuit(now, dt) {
+  const duty = [0.5 + (inp.yb - 0.5), 0.5 - (inp.yg - 0.5), 0.5 + BIASC / SPAN];
+  for (let i = 0; i < 3; i++) {
+    const y = CIR.rows[i], f = frac(W[i], cur[i] > 0), h = Math.min(50, W[i] / 5 * 50);
+    $("duty" + i).setAttribute("width", Math.max(0, Math.min(104, duty[i] * 104)));
+    const ch = $("chan" + i); ch.setAttribute("opacity", 0.14 + 0.86 * f); ch.setAttribute("stroke-dasharray", f < 0.05 ? "9 8" : "none");
+    $("st" + i).textContent = f < 0.05 ? t("open") : `${t("conducts")} ${Math.round(f * 100)} %`;
+    $("tank" + i).setAttribute("y", y + 95 - h); $("tank" + i).setAttribute("height", h);
+    $("tv" + i).textContent = fmt(W[i]) + " V";
+    // corrente que entra no neurônio (inibe) anda para a direita; a que sai (excita), para a esquerda
+    const fl = $("flow" + i), mag = Math.abs(cur[i]);
+    CIR.offs[i] += (cur[i] > 0 ? 1 : -1) * Math.min(150, 20 + mag * 1.1) * dt;
+    fl.setAttribute("stroke-dashoffset", REDUCED ? 0 : CIR.offs[i]); fl.setAttribute("opacity", mag < 2 ? 0 : Math.min(1, 0.35 + mag / 110));
+    const tf = trainFlash[i], a = tf ? 1 - (now - tf.t) / 1300 : 0, on = a > 0.55;
+    $("sw" + i).setAttribute("y2", on ? y + 72 : y + 58);
+    $("tr" + i).setAttribute("opacity", a > 0 ? a : 0);
+    if (a > 0) { $("tr" + i).setAttribute("stroke-dashoffset", (tf.dv > 0 ? -1 : 1) * (now - tf.t) * 0.09); const e = $("dv" + i); e.textContent = (tf.dv > 0 ? "+" : "−") + Math.abs(tf.dv) + " mV"; e.setAttribute("opacity", a); }
+    else $("dv" + i).setAttribute("opacity", 0);
+  }
+  CIR.busOff += (netI > 0 ? 1 : -1) * Math.min(160, 20 + Math.abs(netI) * 1.1) * dt;
+  $("bus").setAttribute("stroke-dashoffset", REDUCED ? 0 : CIR.busOff); $("bus").setAttribute("opacity", Math.abs(netI) < 2 ? 0 : 0.9);
+  const sa = 1 - (now - lastSpike) / 170;
+  $("spk").setAttribute("opacity", sa > 0 ? 1 : 0); $("spk").setAttribute("cx", 780 + (1 - Math.max(0, sa)) * 150);
+  $("rst").setAttribute("opacity", sa > 0 ? sa : 0); $("rst").setAttribute("stroke-dashoffset", -(now - lastSpike) * 0.25);
+  // membrana ilustrativa: sobe com a soma, cai no reset
+  const rate = netI > 0 ? 2.5 + 11 * Math.tanh(netI / 70) : 0;
+  if (rate > 0) CIR.vm = Math.max(0, CIR.vm) + rate * dt; else CIR.vm += (Math.max(-0.45, netI / 160) - CIR.vm) * Math.min(1, dt * 9);
+  let fired = false; if (CIR.vm >= 1) { CIR.vm = 0; fired = true; }
+  CIR.scope.push(fired ? 1 : CIR.vm); CIR.marks.push(fired); if (CIR.scope.length > 192) { CIR.scope.shift(); CIR.marks.shift(); }
+  const X = k => 944 - (CIR.scope.length - 1 - k) * 2, Yv = v => 110 - v * 48;
+  let pts = "", mk = "";
+  CIR.scope.forEach((v, k) => { pts += `${X(k)},${Yv(v)} `; if (CIR.marks[k]) { pts += `${X(k)},${Yv(0)} `; mk += `<line x1="${X(k)}" y1="44" x2="${X(k)}" y2="62" stroke="${SPIKE}" stroke-width="2"/>`; } });
+  $("scope").setAttribute("points", pts); $("marks").innerHTML = mk;
+}
+
+// ====================== gráfico dos pesos ======================
+function drawWeights() {
+  const cv = $("wchart"), u = fit(cv), c = cv.getContext("2d"), Wd = cv.width, H = cv.height;
+  c.clearRect(0, 0, Wd, H);
+  const L = 44 * u, Rg = 104 * u, T = 34 * u, B = 24 * u, t1 = Math.max(60, playTime);
+  const X = q => L + q / t1 * (Wd - L - Rg), Y = v => H - B - v / 5 * (H - B - T);
+  c.fillStyle = "rgba(220,235,250,.07)"; c.fillRect(L, Y(3.35), Wd - L - Rg, Y(2.6) - Y(3.35));
+  c.font = `500 ${14 * u}px "Barlow Condensed", sans-serif`; c.fillStyle = DIM; c.textAlign = "left";
+  c.fillText(t("band"), L + 8 * u, Y(3.35) - 5 * u);
+  c.strokeStyle = "rgba(220,235,250,.16)"; c.lineWidth = 1; c.textAlign = "right";
+  for (let v = 0; v <= 5; v++) { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(Wd - Rg, Y(v)); c.stroke(); c.fillText(v + " V", L - 6 * u, Y(v) + 5 * u); }
+  c.textAlign = "left"; c.fillText("0", L, H - 6 * u); c.textAlign = "right";
+  c.fillText(t("played")(Math.floor(t1 / 60), String(Math.floor(t1 % 60)).padStart(2, "0")), Wd - Rg, H - 6 * u);
+  const ends = [], nm = t("names");
+  for (let i = 0; i < 3; i++) {
+    c.strokeStyle = COL[i]; c.lineWidth = 2.6 * u; c.lineJoin = "round"; c.beginPath(); c.moveTo(X(0), Y(wHist.length ? wHist[0][i + 1] : W[i]));
+    wHist.forEach(q => c.lineTo(X(q[0]), Y(q[i + 1])));
+    c.lineTo(X(playTime), Y(W[i])); c.stroke();
+    c.beginPath(); c.arc(X(playTime), Y(W[i]), 4.5 * u, 0, 7); c.fillStyle = COL[i]; c.fill();
+    ends.push({ i, y: Y(W[i]) });
+  }
+  ends.sort((a, b) => a.y - b.y);
+  for (let k = 1; k < 3; k++) if (ends[k].y - ends[k - 1].y < 19 * u) ends[k].y = ends[k - 1].y + 19 * u;
+  const over = ends[2].y - (H - B); if (over > 0) ends.forEach(e => e.y -= over);
+  c.textAlign = "left"; c.font = `600 ${16 * u}px "Barlow Condensed", sans-serif`;
+  for (const e of ends) { c.fillStyle = COL[e.i]; c.fillText(`${nm[e.i]} ${fmt(W[e.i])}`, X(playTime) + 10 * u, e.y + 5 * u); }
+}
+
+// ====================== confete ======================
+const conf = [];
+function celebrate(n) {
+  toast(t("hundred")(n), 4000);
+  if (REDUCED) return;
+  for (let k = 0; k < 220; k++) conf.push({ x: rnd(0.1, 0.9) * innerWidth, y: -20 - rnd(0, 200), vx: rnd(-140, 140), vy: rnd(120, 420), r: rnd(0, 7), vr: rnd(-9, 9), w: rnd(7, 14), h: rnd(10, 20), col: [COL[0], COL[1], COL[2], SPIKE, "#FFFFFF"][k % 5], t: performance.now() });
+}
+function drawConfetti(now, dt) {
+  const cv = $("confetti"); if (!conf.length) { if (cv.width) cv.width = 0; return; }
+  if (cv.width !== innerWidth || cv.height !== innerHeight) { cv.width = innerWidth; cv.height = innerHeight; }
+  const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height);
+  for (let i = conf.length - 1; i >= 0; i--) {
+    const p = conf[i]; p.vy += 260 * dt; p.x += (p.vx + Math.sin((now - p.t) / 260 + p.r) * 60) * dt; p.y += p.vy * dt * 0.55; p.r += p.vr * dt;
+    if (p.y > innerHeight + 30) { conf.splice(i, 1); continue; }
+    c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.col; const hh = p.h * Math.abs(Math.cos(p.r * 1.3)); c.fillRect(-p.w / 2, -hh / 2, p.w, hh); c.restore();
   }
 }
 
-function pipe(x, y, w, h, top) {
-  cx.fillStyle = "#5FA8A0"; cx.fillRect(x, y, w, h);
-  cx.fillStyle = "#3E7F78"; cx.fillRect(x + w * 0.72, y, w * 0.28, h);
-  const capY = top ? y + h - 18 : y;
-  cx.fillStyle = "#6FBDB4"; cx.fillRect(x - 6, capY, w + 12, 18);
-}
-
-function setMeter(k, duty) {
-  $("m" + k).style.setProperty("--v", (duty / DUTY_MAX * 100).toFixed(0) + "%");
-  $("v" + k).textContent = Math.round(duty * 100) + "%";
-}
-
-// gráfico de aprendizado
-const ch = $("chart"), cc = ch.getContext("2d");
-function drawChart() {
-  const w = ch.width, h = ch.height, pad = 28;
-  cc.clearRect(0, 0, w, h);
-  cc.strokeStyle = "#24395A"; cc.lineWidth = 1;
-  cc.beginPath(); cc.moveTo(pad, 6); cc.lineTo(pad, h - pad); cc.lineTo(w - 6, h - pad); cc.stroke();
-  cc.fillStyle = "#8DA2BE"; cc.font = "12px Rubik, system-ui";
-  if (!lives.length) { cc.fillText("Aparece depois da primeira morte", pad + 10, h / 2); return; }
-  const maxS = Math.max(5, ...lives.map(l => l.score));
-  const n = lives.length;
-  const X = i => pad + (n === 1 ? 0 : i / (n - 1)) * (w - pad - 10);
-  const Y = s => h - pad - s / maxS * (h - pad - 10);
-  cc.textAlign = "right"; cc.fillText(maxS, pad - 4, 16); cc.fillText("0", pad - 4, h - pad);
-  cc.textAlign = "left"; cc.fillText(`vida 1`, pad, h - 8); cc.textAlign = "right"; cc.fillText(`vida ${n}`, w - 6, h - 8);
-  cc.fillStyle = "rgba(143,199,255,.45)";
-  lives.forEach((l, i) => { cc.beginPath(); cc.arc(X(i), Y(l.score), 2.2, 0, 7); cc.fill(); });
-  cc.strokeStyle = "#FFB547"; cc.lineWidth = 2.2; cc.beginPath();
-  lives.forEach((l, i) => {
-    const s = lives.slice(Math.max(0, i - 19), i + 1);
-    const m = s.reduce((a, b) => a + b.score, 0) / s.length;
-    i ? cc.lineTo(X(i), Y(m)) : cc.moveTo(X(i), Y(m));
-  });
-  cc.stroke();
-}
-
-function updateStats() {
-  $("sLife").textContent = life;
-  $("sScore").textContent = game.score;
-  $("sBest").textContent = Math.max(best, game.score);
-  const last = lives.slice(-20);
-  $("sAvg").textContent = last.length ? (last.reduce((a, b) => a + b.score, 0) / last.length).toFixed(1) : "0";
+// ====================== laço principal ======================
+var acc = 0, lastT = performance.now();
+function stats() {
+  $("sLife").textContent = life; $("sScore").textContent = game.score; $("sBest").textContent = Math.max(best, game.score); $("sDeaths").textContent = lives.length;
+  while (passes.length && passes[0] < playTime - 60) passes.shift();
+  $("sRate").textContent = playTime < 5 ? 0 : Math.round(passes.length * 60 / Math.min(60, playTime));
   const m = Math.floor(playTime / 60), s = Math.floor(playTime % 60);
   $("sTime").textContent = m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
-  const now = performance.now();
-  spikeTimes = spikeTimes.filter(t => now - t < 1000);
-  $("sRate").textContent = spikeTimes.length;
 }
-
-function log(msg) {
-  const li = document.createElement("li");
-  const t = new Date().toLocaleTimeString("pt-BR");
-  li.textContent = `${t}  ${msg}`;
-  const ul = $("log"); ul.prepend(li);
-  while (ul.children.length > 200) ul.lastChild.remove();
-}
-
-// ---------- laço principal com passo fixo ----------
-let acc = 0, lastT = performance.now();
 function frame(now) {
-  const dt = 1 / P.fps;
-  acc += Math.min(0.25, (now - lastT) / 1000); lastT = now;
+  const real = Math.min(0.1, (now - lastT) / 1000); lastT = now; acc += real;
+  const dt = 1 / 60;
   while (acc >= dt) {
     acc -= dt;
-    if (mode === "idle") continue;
-    if (game.dead) {
-      if (performance.now() > deadUntil && ((!waitingAck && !waitingProbe) || performance.now() > deadUntil + 3000)) {
-        waitingAck = false; waitingProbe = false; restart();
-      }
-      continue;
-    }
+    if (mode === "idle" || busyUntil > now) continue;
+    if (game.dead) { if (now > deadUntil && (!waitingAck || now > deadUntil + 3000)) { waitingAck = false; restart(); } continue; }
     step(dt);
   }
-  draw(); updateStats();
+  cur = currents(inp.yb, inp.yg, W); netI = cur[0] + cur[1] + cur[2];
+  drawGame(now); drawNet(now, real); drawCircuit(now, real); drawWeights(); drawConfetti(now, real); stats();
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
-drawChart(); drawProbeChart();
+
+// ---------- curva medida, na parte didática ----------
+function buildCurve() {
+  const X = v => 60 + (v - 2.1) / 2.0 * 660, Y = f => 250 - f * 210, P2 = T => TV.filter(v => v <= 4.1).map((v, k) => `${X(v)},${Y(T[k])}`).join(" ");
+  let s = `<line class="ax" x1="60" y1="250" x2="720" y2="250"/><line class="ax" x1="60" y1="40" x2="60" y2="250"/>`;
+  for (const v of [2.2, 2.6, 3.0, 3.4, 3.8]) s += `<text x="${X(v)}" y="272" text-anchor="middle">${fmt(v, 1)} V</text><line class="ax" x1="${X(v)}" y1="250" x2="${X(v)}" y2="255"/>`;
+  for (const f of [0, .5, 1]) s += `<text x="52" y="${Y(f) + 5}" text-anchor="end">${f * 100} %</text><line class="gl" x1="60" y1="${Y(f)}" x2="720" y2="${Y(f)}"/>`;
+  s += `<polyline class="cv" points="${P2(TE)}"/><polyline class="cv" points="${P2(TI)}" stroke-dasharray="7 6"/>`;
+  s += `<text class="lb" x="${X(2.62)}" y="${Y(0.52)}" text-anchor="end">${t("excCurve")}</text><text class="lb" x="${X(2.96)}" y="${Y(0.42)}">${t("inhCurve")}</text><text x="390" y="294" text-anchor="middle">${t("gateV")}</text>`;
+  $("curva").innerHTML = s;
+}
 
 // ---------- controles ----------
 $("btnConnect").onclick = connect;
-$("btnTest").onclick = () => {
-  if (mode === "serial") return;
-  mode = "test"; $("status").textContent = "Modo teste (neurônio de software)"; $("status").className = "";
-  log("Modo teste ligado"); restart();
-};
-$("chkTrain").onchange = e => send("T " + (e.target.checked ? 1 : 0));
-$("numPulse").onchange = e => send("P " + e.target.value);
-$("btnZero").onclick = () => {
-  if (mode !== "serial") { soft.b = -0.30; log("Peso de teste zerado"); return; }
-  send("Z"); game.dead = 1; waitingAck = true; deadUntil = performance.now() + 11000;
-};
-$("btnProbe").onclick = () => { if (mode === "serial") send("Q"); else log("A sonda precisa do Arduino conectado"); };
-document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => {
-  if (mode === "serial") send("M " + b.dataset.m); else log("O pulso manual precisa do Arduino conectado");
+$("btnSim").onclick = startSim;
+document.querySelectorAll(".lang button").forEach(b => b.onclick = () => applyLang(b.dataset.set, true));
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || mode === "idle") return;
+  if (e.target.closest && e.target.closest("input, textarea")) return;
+  const k = e.key.toLowerCase();
+  if (k === "z") { send("Z"); busyUntil = performance.now() + 11500; waitingAck = false; lives = []; passes = []; best = 0; playTime = 0; wHist = []; lastWPush = -9; restart(); toast(t("zeroing"), 5000); }
+  else if (k === "t") { trainOn = !trainOn; send("T " + (trainOn ? 1 : 0)); toast(trainOn ? t("trainOn") : t("trainOff")); }
+  else if (k === "r") { keepOn = !keepOn; send("H " + (keepOn ? 1 : 0)); toast(keepOn ? t("keepOn") : t("keepOff")); }
+  else if (k === "c") {
+    const rows = ["vida,tempo_s,canos,causa,peso_passaro_v,peso_cano_v,peso_bias_v"].concat(lives.map(l => `${l.life},${l.t.toFixed(1)},${l.score},${l.cause > 0 ? "embaixo" : "em cima"},${l.w.map(v => v.toFixed(3)).join(",")}`));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" })); a.download = "neuronio-flappy.csv"; a.click();
+  }
 });
-$("btnReset").onclick = () => { lives = []; probes = []; best = 0; drawProbeChart(); playTime = 0; restart(); drawChart(); log("Estatísticas zeradas"); };
-$("btnCsv").onclick = () => {
-  const rows = ["vida,tempo_s,canos,causa,sonda_base_hz,sonda_passaro_hz,sonda_cano_hz,sonda_bias_hz"].concat(lives.map(l => {
-    const q = l.probe;
-    return `${l.life},${l.t.toFixed(1)},${l.score},${l.cause > 0 ? "embaixo" : "em cima"},` + (q ? `${q.b},${q.p},${q.c},${q.w}` : ",,,");
-  }));
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
-  a.download = "neuronio-flappy.csv"; a.click();
-};
+var mode0 = mode; mode = "idle";
+applyLang(pickLang(), false);
+if (mode0 === "demo") startSim();
+requestAnimationFrame(frame);
+
 </script>
 </body>
 </html>

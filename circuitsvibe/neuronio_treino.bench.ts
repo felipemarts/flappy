@@ -3,6 +3,8 @@ import { bench, Part, VoltageSource, Resistor, Capacitor, ArduinoUno, NMOS, PMOS
 // Neuronio integra-e-dispara com 3 sinapses 2N7000 (inferencia por Kirchhoff).
 // LM358 representa o LM324 (mesmo nucleo, catalogo nao tem o LM324).
 // As entradas PWM filtradas aparecem como tensoes medias (Vmedia = 5 V * duty).
+// Versao 2: os gates vao tambem ao A2/A1/A0 e o firmware usa a regra de treino do jogo
+// (le o gate e dosa o pulso para o peso andar um passo fixo em volts).
 export default bench('neuronio_treino', (tb) => {
   const vcc = tb.add('VCC', new VoltageSource(5));
   vcc.pin('-').connect(tb.gnd);
@@ -46,7 +48,7 @@ export default bench('neuronio_treino', (tb) => {
   // Sinapse: PWM -> 10k -> (1k a Vref) -> dreno 2N7000 -> no de soma.
   // Peso: CW 1 uF no gate, carregado pelo pino de erro (D4) atraves de uma
   // porta de transmissao CMOS (o canal do CD4051) e de RW 1M.
-  const sinapse = (n: string, pwmPin: string, en: string, enn: string) => {
+  const sinapse = (n: string, pwmPin: string, en: string, enn: string, adc: string) => {
     const ri = tb.add('RI' + n, new Resistor('10k'));
     const rr = tb.add('RR' + n, new Resistor('1k'));
     const m = tb.add('M' + n, Part('2N7000'));
@@ -70,11 +72,12 @@ export default bench('neuronio_treino', (tb) => {
     sp.pin('g').connect(mcu.pin(enn));
     sn.pin('b').connect(tb.gnd);
     sp.pin('b').connect(vcc.pin('+'));
+    m.pin('g').connect(mcu.pin(adc));   // leitura do peso pelo ADC
     tb.name('W' + n, m.pin('g'));
   };
-  sinapse('P', 'D9', 'D6', 'D11');
-  sinapse('C', 'D10', 'D7', 'D12');
-  sinapse('B', 'D5', 'D8', 'D13');
+  sinapse('P', 'D9', 'D6', 'D11', 'A2');
+  sinapse('C', 'D10', 'D7', 'D12', 'A1');
+  sinapse('B', 'D5', 'D8', 'D13', 'A0');
 
   // Comparador com realimentacao positiva acoplada por capacitor (CPF + RPF):
   // sem laco positivo em DC, mas cada disparo gera um pulso de largura ~ (RPF+RH1)*CPF
@@ -104,10 +107,13 @@ export default bench('neuronio_treino', (tb) => {
   rsp.pin('2').connect(mcu.pin('D2'));
 
 
-  const run = tb.expect.tran({ tstop: '2.8', maxStep: '20u' });
-  run.serial('MCU').toMatch(/R0=0\b/);          // pesos zerados: a sinapse nao conduz
-  run.serial('MCU').toMatch(/R1=[1-9]\d*/);     // depois dos pulsos de carga: dispara
-  run.serial('MCU').toMatch(/R2=0\b/);          // depois dos pulsos de descarga: para de novo
+  const run = tb.expect.tran({ tstop: '3.4', maxStep: '20u' });
+  run.serial('MCU').toMatch(/R0=0\b/);                      // pesos zerados: a sinapse nao conduz
+  run.serial('MCU').toMatch(/R1=[1-9]\d*/);                 // depois das mortes que sobem o peso: dispara
+  run.serial('MCU').toMatch(/R2=0\b/);                      // depois das mortes que descem o peso: para
+  run.serial('MCU').toContain('PASSO OK');                  // cada passo andou o que a regra pediu (15 %)
+  run.serial('MCU').toMatch(/vida0_mV=(1[7-9]\d|2[0-2]\d|230)\b/);   // bias: passo cheio de 0,2 V
+  run.serial('MCU').toMatch(/vida3_mV=(4[3-9]|5[0-7])\b/);              // bias: 25 % do passo depois de 3 canos
   run.probe('membrana').toStayBelow(2.0, { from: '1m' });
-  run.probe('WP').toStayBelow(5);     // o peso nunca passa do trilho
+  run.probe('WP').toStayBelow(4.7);                         // o peso respeita o teto de 4,6 V
 });
